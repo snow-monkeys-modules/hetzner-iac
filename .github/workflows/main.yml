@@ -1,0 +1,71 @@
+name: Deploy in cluster kubernetes
+
+on:
+  workflow_call:
+    inputs:
+      provider:
+        required: true
+        type: string
+        default: 'hetzner'
+      type:
+        required: false
+        type: string
+        default: 'server'
+      name:
+        required: false
+        type: string
+        default: 'snow-server'
+      server_type:
+        required: false
+        type: string
+        default: 'cx23'
+      image:
+        required: false
+        type: string
+        default: 'ubuntu-22.04'
+      location:
+        required: false
+        type: string
+        default: 'hel1'
+      destroy:
+        required: false
+        type: boolean
+        default: false
+    secrets:
+      hcloud-token:
+        required: false
+      ssh-publisc-key:
+        required: false
+      snow-token:
+        required: false
+    outputs:
+      server_ip:
+        description: 'Server IP address from Hetner'
+        value: ${{ jobs.notify-snow-monkeys-dashboard.outputs.server_ip }}
+     
+   
+jobs:
+
+  implement-hetzner-types: 
+    runs-on: ubuntu-22.04
+    outputs:
+      server_ip: ${{ steps.server_ip.outputs.server_ip }}
+    
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: snow-monkeys-modules/hetzner-tf/.github/actions/server@main
+        id: server_ip
+        if: ${{ inputs.type == 'server' }}
+        with:
+          name: ${{ inputs.name }}
+          node-size: ${{ inputs.node-size }}
+          node-count: ${{ inputs.node-count }}
+          destroy: "${{ inputs.destroy }}"
+          civo-token: ${{ secrets.civo-token }}
+          snow-github-token: ${{ secrets.snow-github-token}}       # GITHUB TOKEN FOR THE SNOW TERRAFORM CODE 
+      
+      - name: Use output
+        run: echo "ip ${{ steps.server_ip.outputs.server_ip }}"
+
+          

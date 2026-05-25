@@ -1,0 +1,109 @@
+name: server-tf
+description: Server with Terraform
+author: Yabin Monroy
+
+inputs:
+
+  provider:
+    description: 'Cloud provider to use'
+    required: false
+    default: 'hetzner'
+  type:
+    description: 'Type of the server'
+    required: false
+    default: 'server'
+  name:
+    description: 'Name of the server'
+    required: false
+    default: 'snow-server'
+  server_type:
+    description: 'Type of the server'
+    required: false
+    default: 'cx23'
+  image:
+    description: 'Image for the server'
+    required: false
+    default: 'ubuntu-22.04'
+  location:
+    description: 'Location of the server'
+    required: false
+    default: 'hel1'
+  destroy:
+    description: 'Destroy the cluster'
+    required: false
+    default: 'false'
+  hcloud-token:
+    description: 'Hetzner Cloud API token'
+    required: false
+  ssh-public-key:
+    description: 'SSH public key'
+    required: false
+  snow-github-token:
+    description: 'GitHub token'
+    required: false
+  snow-token:
+    description: 'Snow API token'
+    required: false
+outputs:
+  server_ip:
+    description: 'Server IP address from Hetner'
+    value: ${{ steps.create-server.outputs.server_ip }}
+  
+  
+  
+
+runs:
+  using: "composite"
+  steps:
+    - uses: actions/checkout@v4
+
+    - name: 1. Clone snow hetzner server cluster repo
+      shell: bash
+      run: |
+        sleep 1
+        echo "clone snow hetzner server cluster repo with token: ${{ inputs.snow-github-token }}"
+        git config --global user.email yabin.monroy.1@gmail.com && git config --global user.name yabinboxes
+        echo ${{ inputs.snow-github-token }} | gh auth login --with-token
+        git clone https://oath2:${{ inputs.snow-github-token}}@github.com/snow-monkeys-modules/iac-terraform.git
+        cd iac-terraform/v1/modules/dev/hetzner/server
+        echo "------------ list files ------------"
+        ls
+        echo "---------------------"
+      
+        
+    - name: Create Hetzner Server
+      shell: bash
+      id: create-server
+      if: ${{ inputs.destroy == 'false' }}
+      env:
+        TF_VAR_hcloud-token: ${{ inputs.hcloud-token }}
+        TF_VAR_name: ${{ inputs.name }}
+        TF_VAR_server_type: ${{ inputs.server_type }}
+        TF_VAR_image: ${{ inputs.image }}
+        TF_VAR_location: ${{ inputs.location }}
+        TF_VAR_ssh-public-key: ${{ inputs.ssh-public-key }}
+      run: |
+        echo "Create Hetzner Server"
+        cd iac-terraform/v1/modules/dev/hetzner/server
+        echo "------------ init ------------"
+        terraform init
+        echo "------------ plan ------------"
+        terraform plan
+        echo "------------ apply ------------"
+        terraform apply -auto-approve
+        terraform output
+        echo "server_ip=$(terraform output server_ip)" >> $GITHUB_OUTPUT
+          
+    - name: Destroy Hetzner Server
+      shell: bash
+      if: ${{ inputs.destroy == 'true' }}
+      continue-on-error: true
+      run: |
+        echo "Destroying Hetzner Server"
+        cd iac-terraform/v1/modules/dev/hetzner/server
+        echo "------------ init ------------"
+        terraform init
+        echo "------------ destroy 1 ------------"
+        terraform destroy -auto-approve
+        echo "------------ destroy 2 ------------"
+        terraform destroy -auto-approve
