@@ -58,13 +58,18 @@ jobs:
         id: server_ip
         if: ${{ inputs.type == 'server' }}
         with:
+          provider: ${{ inputs.provider }}
+          type: ${{ inputs.type }}
           name: ${{ inputs.name }}
-          node-size: ${{ inputs.node-size }}
-          node-count: ${{ inputs.node-count }}
-          destroy: "${{ inputs.destroy }}"
-          civo-token: ${{ secrets.civo-token }}
-          snow-github-token: ${{ secrets.snow-github-token}}       # GITHUB TOKEN FOR THE SNOW TERRAFORM CODE 
-      
+          server_type: ${{ inputs.server_type }}
+          image: ${{ inputs.image }}
+          location: ${{ inputs.location }}
+          destroy: ${{ inputs.destroy }}
+          hcloud-token: ${{ secrets.hcloud-token }}
+          ssh-public-key: ${{ secrets.ssh-public-key }}
+          snow-github-token: ${{ secrets.snow-github-token }}
+          snow-token: ${{ secrets.snow-token }}       
+          
       - name: Use output
         run: echo "ip ${{ steps.server_ip.outputs.server_ip }}"
 

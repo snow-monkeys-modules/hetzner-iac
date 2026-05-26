@@ -48,9 +48,6 @@ outputs:
   server_ip:
     description: 'Server IP address from Hetner'
     value: ${{ steps.create-server.outputs.server_ip }}
-  
-  
-  
 
 runs:
   using: "composite"
@@ -81,7 +78,7 @@ runs:
         TF_VAR_server_type: ${{ inputs.server_type }}
         TF_VAR_image: ${{ inputs.image }}
         TF_VAR_location: ${{ inputs.location }}
-        TF_VAR_ssh-public-key: ${{ inputs.ssh-public-key }}
+        TF_VAR_ssh_public_key: ${{ inputs.ssh-public-key }}
       run: |
         echo "Create Hetzner Server"
         cd iac-terraform/v1/modules/dev/hetzner/server
