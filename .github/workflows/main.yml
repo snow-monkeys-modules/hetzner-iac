@@ -34,7 +34,7 @@ on:
     secrets:
       hcloud-token:
         required: false
-      ssh-publisc-key:
+      ssh-public-key:
         required: false
       snow-token:
         required: false
@@ -69,7 +69,7 @@ jobs:
           ssh-public-key: ${{ secrets.ssh-public-key }}
           snow-github-token: ${{ secrets.snow-github-token }}
           snow-token: ${{ secrets.snow-token }}       
-          
+
       - name: Use output
         run: echo "ip ${{ steps.server_ip.outputs.server_ip }}"
 
