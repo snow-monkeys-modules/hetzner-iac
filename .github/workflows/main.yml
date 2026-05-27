@@ -41,7 +41,7 @@ on:
     outputs:
       server_ip:
         description: 'Server IP address from Hetner'
-        value: ${{ jobs.notify-snow-monkeys-dashboard.outputs.server_ip }}
+        value: ${{ jobs.implement-hetzner-types.outputs.server_ip }}
      
    
 jobs:
