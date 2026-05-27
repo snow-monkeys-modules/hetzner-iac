@@ -63,6 +63,7 @@ runs:
         echo ${{ inputs.snow-github-token }} | gh auth login --with-token
         git clone https://oath2:${{ inputs.snow-github-token}}@github.com/snow-monkeys-modules/iac-terraform.git
         cd iac-terraform/v1/modules/dev/hetzner/server
+        ls
         echo "------------ list files ------------"
         ls
         echo "---------------------"
