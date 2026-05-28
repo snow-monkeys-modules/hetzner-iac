@@ -74,7 +74,7 @@ runs:
       id: create-server
       if: ${{ inputs.destroy == 'false' }}
       env:
-        TF_VAR_hcloud-token: ${{ inputs.hcloud-token }}
+        TF_VAR_hcloud_token: ${{ inputs.hcloud-token }}
         TF_VAR_name: ${{ inputs.name }}
         TF_VAR_server_type: ${{ inputs.server_type }}
         TF_VAR_image: ${{ inputs.image }}
