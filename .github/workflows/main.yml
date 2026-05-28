@@ -38,6 +38,8 @@ on:
         required: false
       snow-token:
         required: false
+      snow-github-token:
+        required: false
     outputs:
       server_ip:
         description: 'Server IP address from Hetner'
