@@ -79,9 +79,8 @@ runs:
       run: |
         ssh root@$SSH_HOST << 'EOF'
           set -e
-          echo "Make scripts be executable..."
-          ls -all /tmp/deployment-script/
-          chmod +x /tmp/deployment-script/init.sh
-          echo "All scripts completed successfully."
+          cd /tmp/deployment-script
+          ./init.sh
         EOF
+        echo "address=$SSH_HOST" >> $GITHUB_OUTPUT
 
