@@ -77,10 +77,6 @@ runs:
         SSH_PRIVATE_KEY: ${{ inputs.ssh-private-key}}
         SSH_HOST: ${{ inputs.host }}
       run: |
-        ssh root@$SSH_HOST << 'EOF'
-          set -e
-          cd /tmp/deployment-script
-          ./init.sh
-        EOF
+        ssh root@$SSH_HOST "cd /tmp/deployment-script && bash init.sh"
         echo "address=$SSH_HOST" >> $GITHUB_OUTPUT
 
