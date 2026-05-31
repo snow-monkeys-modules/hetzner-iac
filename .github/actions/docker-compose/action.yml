@@ -1,0 +1,87 @@
+name: docker-compose-tf
+description: Docker Compose with Terraform
+author: Yabin Monroy
+
+inputs:
+
+  provider:
+    description: 'Cloud provider to use'
+    required: false
+    default: 'hetzner'
+  type:
+    description: 'Type of the server'
+    required: false
+    default: 'server'
+  name:
+    description: 'Name of the server'
+    required: false
+    default: 'docker-resource'
+  host:
+    description: 'Host of the server'
+    required: false
+    default: 'snow-server'
+  destroy:
+    description: 'Destroy the cluster'
+    required: false
+    default: 'false'
+  ssh-public-key:
+    description: 'SSH public key'
+    required: false
+  ssh-private-key:
+    description: 'SSH private key'
+    required: false
+  snow-github-token:
+    description: 'GitHub token'
+    required: false
+  snow-token:
+    description: 'Snow API token'
+    required: false
+outputs:
+  address:
+    description: 'Server IP address from Hetner'
+    value: ${{ steps.docker-compose.outputs.address }}
+
+runs:
+  using: "composite"
+  steps:
+    - uses: actions/checkout@v4
+
+    # setup ssh
+    - name: Setup SSH
+      shell: bash
+      env:
+        SSH_PUBLIC_KEY: ${{ inputs.ssh-public-key }}
+        SSH_PRIVATE_KEY: ${{ inputs.ssh-private-key}}
+        SSH_HOST: ${{ inputs.host }}
+      run: |
+        mkdir -p ~/.ssh
+        echo "$SSH_PRIVATE_KEY" > ~/.ssh/id_ed25519
+        chmod 600 ~/.ssh/id_ed25519
+        ssh-keyscan -H $SSH_HOST >> ~/.ssh/known_hosts
+
+    # connect to hetzner server and run docker compose script
+    - name: Create remote directory
+      shell: bash
+      env:
+        SSH_PUBLIC_KEY: ${{ inputs.ssh-public-key }}
+        SSH_PRIVATE_KEY: ${{ inputs.ssh-private-key}}
+        SSH_HOST: ${{ inputs.host }}
+      run: |
+        ssh root@$SSH_HOST "mkdir -p /tmp/deployment-script"
+        scp -r ./infra/* root@$SSH_HOST:/tmp/deployment-script/
+    
+    - name: Make scripts be executable
+      shell: bash
+      env:
+        SSH_PUBLIC_KEY: ${{ inputs.ssh-public-key }}
+        SSH_PRIVATE_KEY: ${{ inputs.ssh-private-key}}
+        SSH_HOST: ${{ inputs.host }}
+      run: |
+        ssh root@$SSH_HOST << 'EOF'
+          set -e
+          echo "Make scripts be executable..."
+          ls -all /tmp/deployment-script/
+          chmod +x /tmp/deployment-script/init.sh
+          echo "All scripts completed successfully."
+        EOF
+

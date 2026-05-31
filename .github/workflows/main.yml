@@ -15,6 +15,10 @@ on:
         required: false
         type: string
         default: 'snow-server'
+      host:
+        required: false
+        type: string
+        default: 'snow-server'
       server_type:
         required: false
         type: string
@@ -35,6 +39,8 @@ on:
       hcloud-token:
         required: false
       ssh-public-key:
+        required: false
+      ssh-private-key:
         required: false
       snow-token:
         required: false
@@ -73,6 +79,25 @@ jobs:
           snow-token: ${{ secrets.snow-token }}       
 
       - name: Use output
+        if: ${{ inputs.type == 'server' }}
         run: echo "ip ${{ steps.server_ip.outputs.server_ip }}"
+
+      - uses: snow-monkeys-modules/hetzner-tf/.github/actions/docker-compose@main
+        id: docker_compose
+        if: ${{ inputs.type == 'docker-compose' }}
+        with:
+          provider: ${{ inputs.provider }}
+          type: ${{ inputs.type }}
+          name: ${{ inputs.name }}
+          host: ${{ inputs.host }}
+          ssh-public-key: ${{ secrets.ssh-public-key }}
+          ssh-private-key: ${{ secrets.ssh-private-key }}
+          snow-github-token: ${{ secrets.snow-github-token }}
+          snow-token: ${{ secrets.snow-token }}        
+
+      - name: Use output
+        if: ${{ inputs.type == 'docker-compose' }}
+        run: echo "ip ${{ steps.docker_compose.outputs.address }}"
+
 
           
