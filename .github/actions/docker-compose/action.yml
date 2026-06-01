@@ -36,6 +36,9 @@ inputs:
   snow-token:
     description: 'Snow API token'
     required: false
+  env-values:
+    description: 'Environment variables as key=value pairs'
+    required: false
 outputs:
   address:
     description: 'Server IP address from Hetner'
@@ -64,11 +67,13 @@ runs:
       shell: bash
       env:
         SSH_PUBLIC_KEY: ${{ inputs.ssh-public-key }}
-        SSH_PRIVATE_KEY: ${{ inputs.ssh-private-key}}
+        SSH_PRIVATE_KEY: ${{ inputs.ssh-private-key }}
         SSH_HOST: ${{ inputs.host }}
+        ENV_VALUES: ${{ inputs.env-values }}
       run: |
         ssh root@$SSH_HOST "mkdir -p /tmp/deployment-script"
         scp -r ./infra/* root@$SSH_HOST:/tmp/deployment-script/
+        printf '%s' "$ENV_VALUES" | ssh root@$SSH_HOST "cat > /tmp/deployment-script/.env"
     
     - name: Make scripts be executable
       shell: bash

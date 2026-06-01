@@ -44,6 +44,9 @@ inputs:
   snow-token:
     description: 'Snow API token'
     required: false
+  env-values:
+    description: 'Environment variables as key=value pairs'
+    required: false
 outputs:
   server_ip:
     description: 'Server IP address from Hetner'
@@ -69,6 +72,13 @@ runs:
         echo "---------------------"
       
         
+    - name: Write env file
+      shell: bash
+      env:
+        ENV_VALUES: ${{ inputs.env-values }}
+      run: |
+        printf '%s' "$ENV_VALUES" > iac-terraform/v1/modules/dev/hetzner/server/.env
+
     - name: Create Hetzner Server
       shell: bash
       id: create-server

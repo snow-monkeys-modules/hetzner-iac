@@ -46,6 +46,8 @@ on:
         required: false
       snow-github-token:
         required: false
+      env-values:
+        required: false
     outputs:
       server_ip:
         description: 'Server IP address from Hetner'
@@ -76,7 +78,8 @@ jobs:
           hcloud-token: ${{ secrets.hcloud-token }}
           ssh-public-key: ${{ secrets.ssh-public-key }}
           snow-github-token: ${{ secrets.snow-github-token }}
-          snow-token: ${{ secrets.snow-token }}       
+          snow-token: ${{ secrets.snow-token }}
+          env-values: ${{ secrets.env-values }}
 
       - name: Use output
         if: ${{ inputs.type == 'server' }}
@@ -93,7 +96,8 @@ jobs:
           ssh-public-key: ${{ secrets.ssh-public-key }}
           ssh-private-key: ${{ secrets.ssh-private-key }}
           snow-github-token: ${{ secrets.snow-github-token }}
-          snow-token: ${{ secrets.snow-token }}        
+          snow-token: ${{ secrets.snow-token }}
+          env-values: ${{ secrets.env-values }}
 
       - name: Use output
         if: ${{ inputs.type == 'docker-compose' }}
