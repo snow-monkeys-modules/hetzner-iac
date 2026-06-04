@@ -140,40 +140,40 @@ jobs:
       
     
   # notify snow for server
-  snow-notify-server:
-    uses: snow-monkeys-modules/notify/.github/workflows/main.yml@main
-    if: ${{ inputs.type == 'server' }}
-    needs: implement-hetzner-types
-    with:
-      snow-host-url: ${{ inputs.snow-host-url }}
-      provider: ${{ inputs.provider }}
-      name: ${{ inputs.name }}
-      type: CLUSTER
-      url: ${{ needs.implement-hetzner-types.outputs.server_ip }}
-      environment: ${{ inputs.environment }}
+#  snow-notify-server:
+#    uses: snow-monkeys-modules/notify/.github/workflows/main.yml@main
+#    if: ${{ inputs.type == 'server' }}
+#    needs: implement-hetzner-types
+#    with:
+#      snow-host-url: ${{ inputs.snow-host-url }}
+#      provider: ${{ inputs.provider }}
+#      name: ${{ inputs.name }}
+#      type: CLUSTER
+#      url: ${{ needs.implement-hetzner-types.outputs.server_ip }}
+#      environment: ${{ inputs.environment }}
 
   # notify snow for service
-  snow-notify-service:
-    uses: snow-monkeys-modules/notify/.github/workflows/main.yml@main
-    if: ${{ inputs.type == 'docker-compose' }}
-    needs: implement-hetzner-types
-    with:
-      snow-host-url: ${{ inputs.snow-host-url }}
-      provider: ${{ inputs.provider }}
-      name: ${{ inputs.name }}
-      type: SERVICE
-      url: ${{ needs.implement-hetzner-types.outputs.address }}
-      environment: ${{ inputs.environment }}
+#  snow-notify-service:
+#    uses: snow-monkeys-modules/notify/.github/workflows/main.yml@main
+#    if: ${{ inputs.type == 'docker-compose' }}
+#    needs: implement-hetzner-types
+#    with:
+#      snow-host-url: ${{ inputs.snow-host-url }}
+#      provider: ${{ inputs.provider }}
+#      name: ${{ inputs.name }}
+#      type: SERVICE
+#      url: ${{ needs.implement-hetzner-types.outputs.address }}
+#      environment: ${{ inputs.environment }}
 
   # notify snow for application
-  snow-notify-application:
-    uses: snow-monkeys-modules/notify/.github/workflows/main.yml@main
-    if: ${{ inputs.type == 'docker-compose-app' }}
-    needs: implement-hetzner-types
-    with:
-      snow-host-url: ${{ inputs.snow-host-url }}
-      provider: ${{ inputs.provider }}
-      name: ${{ inputs.name }}
-      type: APPLICATION
-      url: ${{ needs.implement-hetzner-types.outputs.address }}
-      environment: ${{ inputs.environment }}
+#  snow-notify-application:
+#    uses: snow-monkeys-modules/notify/.github/workflows/main.yml@main
+#    if: ${{ inputs.type == 'docker-compose-app' }}
+#    needs: implement-hetzner-types
+#    with:
+#      snow-host-url: ${{ inputs.snow-host-url }}
+#      provider: ${{ inputs.provider }}
+#      name: ${{ inputs.name }}
+#      type: APPLICATION
+#      url: ${{ needs.implement-hetzner-types.outputs.address }}
+#      environment: ${{ inputs.environment }}
