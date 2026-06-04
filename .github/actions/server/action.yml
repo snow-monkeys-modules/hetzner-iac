@@ -101,6 +101,46 @@ runs:
         terraform apply -auto-approve
         terraform output
         echo "server_ip=$(terraform output server_ip)" >> $GITHUB_OUTPUT
+
+    # setup ssh
+    - name: Setup SSH
+      shell: bash
+      if: ${{ inputs.destroy == 'false' }}
+      env:
+        SSH_PUBLIC_KEY: ${{ inputs.ssh-public-key }}
+        SSH_PRIVATE_KEY: ${{ inputs.ssh-private-key}}
+        SSH_HOST: ${{ inputs.host }}
+      run: |
+        mkdir -p ~/.ssh
+        echo "$SSH_PRIVATE_KEY" > ~/.ssh/id_ed25519
+        chmod 600 ~/.ssh/id_ed25519
+        ssh-keyscan -H $SSH_HOST >> ~/.ssh/known_hosts
+
+    # connect to hetzner server and run docker compose script
+    - name: Create remote directory
+      shell: bash
+      if: ${{ inputs.destroy == 'false' }}
+      env:
+        SSH_PUBLIC_KEY: ${{ inputs.ssh-public-key }}
+        SSH_PRIVATE_KEY: ${{ inputs.ssh-private-key }}
+        SSH_HOST: ${{ inputs.host }}
+        ENV_VALUES: ${{ inputs.env-values }}
+      run: |
+        ssh root@$SSH_HOST "mkdir -p /tmp/initial-setup"
+        scp -r ./infra/* root@$SSH_HOST:/tmp/initial-setup/
+        printf '%s' "$ENV_VALUES" | ssh root@$SSH_HOST "cat > /tmp/initial-setup/.env"
+
+    - name: Make scripts be executable
+      shell: bash
+      if: ${{ inputs.destroy == 'false' }}  
+      env:
+        SSH_PUBLIC_KEY: ${{ inputs.ssh-public-key }}
+        SSH_PRIVATE_KEY: ${{ inputs.ssh-private-key}}
+        SSH_HOST: ${{ inputs.host }}
+      run: |
+        ssh root@$SSH_HOST "cd /tmp/initial-setup && bash init.sh"
+        echo "address=$SSH_HOST" >> $GITHUB_OUTPUT
+
           
     - name: Destroy Hetzner Server
       shell: bash
