@@ -151,7 +151,6 @@ runs:
       run: |
         sleep 5
         ssh root@$SSH_HOST "cd /tmp/initial-setup && bash init.sh"
-        || true
         sleep 15
         echo "address=$SSH_HOST" >> $GITHUB_OUTPUT
 
