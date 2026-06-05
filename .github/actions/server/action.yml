@@ -115,6 +115,7 @@ runs:
         SSH_PRIVATE_KEY: ${{ inputs.ssh-private-key}}
         SSH_HOST: ${{ steps.create-server.outputs.server_ip }}
       run: |
+        sleep 15
         mkdir -p ~/.ssh
         echo "$SSH_PRIVATE_KEY" > ~/.ssh/id_ed25519
         chmod 600 ~/.ssh/id_ed25519
@@ -132,10 +133,11 @@ runs:
         SSH_HOST: ${{ steps.create-server.outputs.server_ip }}
         ENV_VALUES: ${{ inputs.env-values }}
       run: |
-        ssh root@$SSH_HOST "mkdir -p /tmp/initial-setup"
+        sleep 5
+        ssh root@$SSH_HOST "mkdir -p /tmp/initial-setup" || true
+        sleep 15
         scp -r ./infra/* root@$SSH_HOST:/tmp/initial-setup/
         printf '%s' "$ENV_VALUES" | ssh root@$SSH_HOST "cat > /tmp/initial-setup/.env"
-        sleep 5
 
     - name: Make scripts be executable
       shell: bash
@@ -145,7 +147,10 @@ runs:
         SSH_PRIVATE_KEY: ${{ inputs.ssh-private-key}}
         SSH_HOST: ${{ steps.create-server.outputs.server_ip }}
       run: |
+        sleep 5
         ssh root@$SSH_HOST "cd /tmp/initial-setup && bash init.sh"
+        || true
+        sleep 15
         echo "address=$SSH_HOST" >> $GITHUB_OUTPUT
 
           
