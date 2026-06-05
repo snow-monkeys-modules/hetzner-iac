@@ -85,6 +85,7 @@ runs:
     - name: Create Hetzner Server
       shell: bash
       id: create-server
+      continue-on-error: true
       if: ${{ inputs.destroy == 'false' }}
       env:
         TF_VAR_hcloud_token: ${{ inputs.hcloud-token }}
