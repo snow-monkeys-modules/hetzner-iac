@@ -108,6 +108,7 @@ runs:
     # setup ssh
     - name: Setup SSH
       shell: bash
+      continue-on-error: true
       if: ${{ inputs.destroy == 'false' }}
       env:
         SSH_PUBLIC_KEY: ${{ inputs.ssh-public-key }}
@@ -118,10 +119,12 @@ runs:
         echo "$SSH_PRIVATE_KEY" > ~/.ssh/id_ed25519
         chmod 600 ~/.ssh/id_ed25519
         ssh-keyscan -H $SSH_HOST >> ~/.ssh/known_hosts
+        sleep 5
 
     # connect to hetzner server and run docker compose script
     - name: Create remote directory
       shell: bash
+      continue-on-error: true
       if: ${{ inputs.destroy == 'false' }}
       env:
         SSH_PUBLIC_KEY: ${{ inputs.ssh-public-key }}
@@ -132,6 +135,7 @@ runs:
         ssh root@$SSH_HOST "mkdir -p /tmp/initial-setup"
         scp -r ./infra/* root@$SSH_HOST:/tmp/initial-setup/
         printf '%s' "$ENV_VALUES" | ssh root@$SSH_HOST "cat > /tmp/initial-setup/.env"
+        sleep 5
 
     - name: Make scripts be executable
       shell: bash
