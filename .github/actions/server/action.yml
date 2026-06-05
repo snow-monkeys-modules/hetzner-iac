@@ -109,7 +109,7 @@ runs:
       env:
         SSH_PUBLIC_KEY: ${{ inputs.ssh-public-key }}
         SSH_PRIVATE_KEY: ${{ inputs.ssh-private-key}}
-        SSH_HOST: ${{ inputs.host }}
+        SSH_HOST: ${{ steps.create-server.outputs.server_ip }}
       run: |
         mkdir -p ~/.ssh
         echo "$SSH_PRIVATE_KEY" > ~/.ssh/id_ed25519
@@ -123,7 +123,7 @@ runs:
       env:
         SSH_PUBLIC_KEY: ${{ inputs.ssh-public-key }}
         SSH_PRIVATE_KEY: ${{ inputs.ssh-private-key }}
-        SSH_HOST: ${{ inputs.host }}
+        SSH_HOST: ${{ steps.create-server.outputs.server_ip }}
         ENV_VALUES: ${{ inputs.env-values }}
       run: |
         ssh root@$SSH_HOST "mkdir -p /tmp/initial-setup"
@@ -136,7 +136,7 @@ runs:
       env:
         SSH_PUBLIC_KEY: ${{ inputs.ssh-public-key }}
         SSH_PRIVATE_KEY: ${{ inputs.ssh-private-key}}
-        SSH_HOST: ${{ inputs.host }}
+        SSH_HOST: ${{ steps.create-server.outputs.server_ip }}
       run: |
         ssh root@$SSH_HOST "cd /tmp/initial-setup && bash init.sh"
         echo "address=$SSH_HOST" >> $GITHUB_OUTPUT
