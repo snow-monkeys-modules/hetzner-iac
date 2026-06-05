@@ -50,17 +50,17 @@ runs:
     - uses: actions/checkout@v4
 
     # setup ssh
-#    - name: Setup SSH
-#      shell: bash
-#      env:
-#        SSH_PUBLIC_KEY: ${{ inputs.ssh-public-key }}
-#        SSH_PRIVATE_KEY: ${{ inputs.ssh-private-key}}
-#        SSH_HOST: ${{ inputs.host }}
-#      run: |
-#        mkdir -p ~/.ssh
-#        echo "$SSH_PRIVATE_KEY" > ~/.ssh/id_ed25519
-#        chmod 600 ~/.ssh/id_ed25519
-#        ssh-keyscan -H $SSH_HOST >> ~/.ssh/known_hosts
+    - name: Setup SSH
+      shell: bash
+      env:
+        SSH_PUBLIC_KEY: ${{ inputs.ssh-public-key }}
+        SSH_PRIVATE_KEY: ${{ inputs.ssh-private-key}}
+        SSH_HOST: ${{ inputs.host }}
+      run: |
+        mkdir -p ~/.ssh
+        echo "$SSH_PRIVATE_KEY" > ~/.ssh/id_ed25519
+        chmod 600 ~/.ssh/id_ed25519
+        ssh-keyscan -H $SSH_HOST >> ~/.ssh/known_hosts
 
     # connect to hetzner server and run docker compose script
     - name: Create remote directory
