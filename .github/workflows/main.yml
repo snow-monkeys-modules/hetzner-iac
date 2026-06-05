@@ -143,6 +143,7 @@ jobs:
     if: ${{ inputs.type == 'server' }}
     needs: implement-hetzner-types
     with:
+      snow-host-url: ${{ inputs.snow-host-url }}
       provider: ${{ inputs.provider }}
       name: ${{ inputs.name }}
       type: CLUSTER
@@ -154,6 +155,7 @@ jobs:
     if: ${{ inputs.type == 'docker-compose' }}
     needs: implement-hetzner-types
     with:
+      snow-host-url: ${{ inputs.snow-host-url }}
       provider: ${{ inputs.provider }}
       name: ${{ inputs.name }}
       type: SERVICE
@@ -165,6 +167,7 @@ jobs:
     if: ${{ inputs.type == 'docker-compose-app' }}
     needs: implement-hetzner-types
     with:
+      snow-host-url: ${{ inputs.snow-host-url }}
       provider: ${{ inputs.provider }}
       name: ${{ inputs.name }}
       type: APPLICATION
