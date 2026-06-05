@@ -100,7 +100,7 @@ runs:
         echo "------------ apply ------------"
         terraform apply -auto-approve
         terraform output
-        echo "server_ip=$(terraform output server_ip)" >> $GITHUB_OUTPUT
+        echo "server_ip=$(terraform output -raw server_ipv4)" >> $GITHUB_OUTPUT
 
     # setup ssh
     - name: Setup SSH
