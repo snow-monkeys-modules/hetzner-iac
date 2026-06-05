@@ -38,6 +38,9 @@ inputs:
   ssh-public-key:
     description: 'SSH public key'
     required: false
+  ssh-private-key:
+    description: 'SSH private key'
+    required: false
   snow-github-token:
     description: 'GitHub token'
     required: false
