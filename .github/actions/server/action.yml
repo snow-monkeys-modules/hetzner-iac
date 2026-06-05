@@ -118,8 +118,8 @@ runs:
         mkdir -p ~/.ssh
         echo "$SSH_PRIVATE_KEY" > ~/.ssh/id_ed25519
         chmod 600 ~/.ssh/id_ed25519
-        ssh-keyscan -H $SSH_HOST >> ~/.ssh/known_hosts
-        sleep 5
+        sleep 15
+        ssh-keyscan -H $SSH_HOST >> ~/.ssh/known_hosts || true
 
     # connect to hetzner server and run docker compose script
     - name: Create remote directory
