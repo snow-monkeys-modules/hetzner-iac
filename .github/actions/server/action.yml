@@ -133,9 +133,11 @@ runs:
         SSH_HOST: ${{ steps.create-server.outputs.server_ip }}
         ENV_VALUES: ${{ inputs.env-values }}
       run: |
-        sleep 5
-        ssh root@$SSH_HOST "mkdir -p /tmp/initial-setup" || true
-        sleep 15
+        until ssh -o StrictHostKeyChecking=no -o ConnectTimeout=5 root@$SSH_HOST "echo ready"; do
+          echo "Waiting for SSH..."
+          sleep 5
+        done
+        ssh root@$SSH_HOST "mkdir -p /tmp/initial-setup"
         scp -r ./infra/* root@$SSH_HOST:/tmp/initial-setup/
         printf '%s' "$ENV_VALUES" | ssh root@$SSH_HOST "cat > /tmp/initial-setup/.env"
 
