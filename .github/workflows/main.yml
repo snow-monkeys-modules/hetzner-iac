@@ -135,16 +135,14 @@ jobs:
       - name: Use output
         if: ${{ inputs.type == 'docker-compose-app' }}
         run: echo "ip ${{ steps.docker_compose_app.outputs.address }}"
-
-
-      
-    
+  
   # notify snow for server
   snow-notify-server:
     uses: snow-monkeys-modules/notify/.github/workflows/main.yml@main
     if: ${{ inputs.type == 'server' }}
     needs: implement-hetzner-types
-
+    secrets:
+      snow-token: ${{ secrets.snow-token }}
     with:
       provider: ${{ inputs.provider }}
       name: ${{ inputs.name }}
@@ -156,7 +154,8 @@ jobs:
     uses: snow-monkeys-modules/notify/.github/workflows/main.yml@main
     if: ${{ inputs.type == 'docker-compose' }}
     needs: implement-hetzner-types
-
+    secrets:
+      snow-token: ${{ secrets.snow-token }}
     with:
       provider: ${{ inputs.provider }}
       name: ${{ inputs.name }}
@@ -168,7 +167,8 @@ jobs:
     uses: snow-monkeys-modules/notify/.github/workflows/main.yml@main
     if: ${{ inputs.type == 'docker-compose-app' }}
     needs: implement-hetzner-types
-
+    secrets:
+      snow-token: ${{ secrets.snow-token }}
     with:
       provider: ${{ inputs.provider }}
       name: ${{ inputs.name }}
