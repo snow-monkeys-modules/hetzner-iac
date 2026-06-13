@@ -43,6 +43,10 @@ on:
         required: false
         type: string
         default: ''
+      expected-url:
+        required: false
+        type: string
+        default: ''
     secrets:
       hcloud-token:
         required: false
@@ -60,6 +64,9 @@ on:
       server_ip:
         description: 'Server IP address from Hetner'
         value: ${{ jobs.implement-hetzner-types.outputs.server_ip }}
+      container-name:
+        description: 'Container name from snow-notify-application'
+        value: ${{ jobs.snow-notify-application.outputs.container-name }}
      
    
 jobs:
@@ -69,6 +76,7 @@ jobs:
     outputs:
       server_ip: ${{ steps.server_ip.outputs.server_ip }}
       address: ${{ steps.docker_compose.outputs.address }}
+      container-name: ${{ steps.docker_compose.outputs.container-name || steps.docker_compose_app.outputs.container-name }}
     
     steps:
       - uses: actions/checkout@v4
@@ -91,6 +99,7 @@ jobs:
           snow-github-token: ${{ secrets.snow-github-token }}
           snow-token: ${{ secrets.snow-token }}
           env-values: ${{ secrets.env-values }}
+          expected-url: ${{ inputs.expected-url }}
 
       # output server ip address for hetzner server
       - name: Use output
@@ -111,6 +120,7 @@ jobs:
           snow-github-token: ${{ secrets.snow-github-token }}
           snow-token: ${{ secrets.snow-token }}
           env-values: ${{ secrets.env-values }}
+          expected-url: ${{ inputs.expected-url }}
 
       # output address for docker compose service
       - name: Use output
@@ -131,6 +141,7 @@ jobs:
           snow-github-token: ${{ secrets.snow-github-token }}
           snow-token: ${{ secrets.snow-token }}
           env-values: ${{ secrets.env-values }}
+          expected-url: ${{ inputs.expected-url }}
 
       # output address for docker compose service
       - name: Use output
@@ -160,6 +171,7 @@ jobs:
       name: ${{ inputs.name }}
       type: SERVICE
       url: ${{ needs.implement-hetzner-types.outputs.address }}
+      image: ${{ needs.implement-hetzner-types.outputs.container-name }}
 
   # notify snow for application
   snow-notify-application:
@@ -172,3 +184,4 @@ jobs:
       name: ${{ inputs.name }}
       type: APPLICATION
       url: ${{ needs.implement-hetzner-types.outputs.address }}
+      image: ${{ needs.implement-hetzner-types.outputs.container-name }}

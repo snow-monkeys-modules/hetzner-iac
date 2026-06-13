@@ -50,6 +50,9 @@ inputs:
   env-values:
     description: 'Environment variables as key=value pairs'
     required: false
+  expected-url:
+    description: 'Expected URL if empty output'
+    required: false
 outputs:
   server_ip:
     description: 'Server IP address from Hetner'

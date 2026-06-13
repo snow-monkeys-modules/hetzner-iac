@@ -39,10 +39,16 @@ inputs:
   env-values:
     description: 'Environment variables as key=value pairs'
     required: false
+  expected-url:
+    description: 'Expected URL if empty output'
+    required: false
 outputs:
   address:
     description: 'Server IP address from Hetner'
     value: ${{ steps.docker-compose.outputs.address }}
+  container-name:
+    description: 'Container name returned by init.sh'
+    value: ${{ steps.make-scripts.outputs.container-name }}
 
 runs:
   using: "composite"
@@ -76,12 +82,16 @@ runs:
         printf '%s' "$ENV_VALUES" | ssh root@$SSH_HOST "cat > /tmp/deployment-script/.env"
     
     - name: Make scripts be executable
+      id: make-scripts
       shell: bash
       env:
         SSH_PUBLIC_KEY: ${{ inputs.ssh-public-key }}
         SSH_PRIVATE_KEY: ${{ inputs.ssh-private-key}}
         SSH_HOST: ${{ inputs.host }}
+        EXPECTED_URL: ${{ inputs.expected-url }}
       run: |
-        ssh root@$SSH_HOST "cd /tmp/deployment-script && bash init.sh"
-        echo "address=$SSH_HOST" >> $GITHUB_OUTPUT
+        CONTAINER_NAME=$(ssh root@$SSH_HOST "cd /tmp/deployment-script && bash init.sh")
+        ADDRESS=${SSH_HOST:-$EXPECTED_URL}
+        echo "address=$ADDRESS" >> $GITHUB_OUTPUT
+        echo "container-name=$CONTAINER_NAME" >> $GITHUB_OUTPUT
 
