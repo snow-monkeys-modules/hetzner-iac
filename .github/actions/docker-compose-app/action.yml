@@ -84,7 +84,8 @@ runs:
           jq '. + {\"log-driver\": \"json-file\", \"log-opts\": {\"max-size\": \"10m\", \"max-file\": \"3\"}}' /etc/docker/daemon.json > /tmp/daemon.json.tmp
           mv /tmp/daemon.json.tmp /etc/docker/daemon.json
           systemctl reload docker || systemctl restart docker
-          docker system df && docker system prune -af --volumes
+          find /var/lib/docker/containers/ -name '*-json.log' -exec truncate -s 0 {} \;
+          docker system df && docker system prune -f
         "
 
     # connect to hetzner server and run docker compose script
