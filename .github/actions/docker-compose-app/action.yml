@@ -76,7 +76,16 @@ runs:
         SSH_HOST: ${{ inputs.host }}
         ENV_VALUES: ${{ inputs.env-values }}
       run: |
-        ssh root@$SSH_HOST "docker system df & docker system prune -af --volumes"
+        ssh root@$SSH_HOST "
+          mkdir -p /etc/docker
+          if [ ! -f /etc/docker/daemon.json ]; then
+            echo '{}' > /etc/docker/daemon.json
+          fi
+          jq '. + {\"log-driver\": \"json-file\", \"log-opts\": {\"max-size\": \"10m\", \"max-file\": \"3\"}}' /etc/docker/daemon.json > /tmp/daemon.json.tmp
+          mv /tmp/daemon.json.tmp /etc/docker/daemon.json
+          systemctl reload docker || systemctl restart docker
+          docker system df && docker system prune -af --volumes
+        "
 
     # connect to hetzner server and run docker compose script
     - name: Create remote directory
