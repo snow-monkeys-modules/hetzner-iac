@@ -68,6 +68,12 @@ runs:
         chmod 600 ~/.ssh/id_ed25519
         ssh-keyscan -H $SSH_HOST >> ~/.ssh/known_hosts
 
+    - name: Clean Docker space
+      shell: bash
+      run: |
+        docker system df
+        docker system prune -af --volumes
+
     # connect to hetzner server and run docker compose script
     - name: Create remote directory
       shell: bash
