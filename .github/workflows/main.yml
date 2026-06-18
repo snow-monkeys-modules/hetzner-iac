@@ -172,6 +172,7 @@ jobs:
       type: SERVICE
       url: ${{ needs.implement-hetzner-types.outputs.address }}
       image: ${{ needs.implement-hetzner-types.outputs.container-name }}
+      expected-url: ${{ inputs.expected-url }}
 
   # notify snow for application
   snow-notify-application:
@@ -185,3 +186,4 @@ jobs:
       type: APPLICATION
       url: ${{ needs.implement-hetzner-types.outputs.address }}
       image: ${{ needs.implement-hetzner-types.outputs.container-name }}
+      expected-url: ${{ inputs.expected-url }}
