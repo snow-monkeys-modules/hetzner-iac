@@ -170,9 +170,8 @@ jobs:
       provider: ${{ inputs.provider }}
       name: ${{ inputs.name }}
       type: SERVICE
-      url: ${{ needs.implement-hetzner-types.outputs.address }}
+      url: ${{ needs.implement-hetzner-types.outputs.address != '' && needs.implement-hetzner-types.outputs.address || inputs.expected-url  }}
       image: ${{ needs.implement-hetzner-types.outputs.container-name }}
-      expected-url: ${{ inputs.expected-url }}
 
   # notify snow for application
   snow-notify-application:
@@ -184,6 +183,5 @@ jobs:
       provider: ${{ inputs.provider }}
       name: ${{ inputs.name }}
       type: APPLICATION
-      url: ${{ needs.implement-hetzner-types.outputs.address }}
+      url: ${{ needs.implement-hetzner-types.outputs.address != '' && needs.implement-hetzner-types.outputs.address || inputs.expected-url}}
       image: ${{ needs.implement-hetzner-types.outputs.container-name }}
-      expected-url: ${{ inputs.expected-url }}
