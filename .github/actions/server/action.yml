@@ -58,6 +58,7 @@ outputs:
     description: 'Server IP address from Hetner'
     value: ${{ steps.create-server.outputs.server_ip }}
 
+
 runs:
   using: "composite"
   steps:

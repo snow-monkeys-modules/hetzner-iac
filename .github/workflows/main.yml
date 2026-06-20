@@ -81,6 +81,46 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Get resource name
+        id: get-resource-name
+        if: ${{ (inputs.type == 'docker-compose' || inputs.type == 'docker-compose-app') && inputs.host != '' }}
+        env:
+          HOST: ${{ inputs.host }}
+          SNOW_HOST_URL: ${{ inputs.snow-host-url }}
+        run: |
+          echo "------ get resource name ------"
+          if [[ "$HOST" =~ ^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "host is an IP, using directly"
+            echo "response=$HOST" >> "$GITHUB_OUTPUT"
+          else
+            RESPONSE=$(curl -s -X GET \
+              -H "Content-Type: application/json" \
+              "$SNOW_HOST_URL:8080/connectors/get-snow-url?snow_name=$HOST")
+            echo "$RESPONSE"
+            NAME=$(echo "$RESPONSE" | jq -r '.url')
+            echo "response=$NAME" >> "$GITHUB_OUTPUT"
+          fi
+        
+      - name: Assign host value to expected-url
+        id: assign-host-to-expected-url
+        if: ${{ inputs.expected-url != '' }}
+        env:
+          EXPECTED_URL: ${{ inputs.expected-url }}
+          HOST: ${{ inputs.host }}
+          RESOLVED_HOST: ${{ steps.get-resource-name.outputs.response }}
+        shell: bash
+        run: |
+          HOST_PART=$(echo "$EXPECTED_URL" | cut -d':' -f1)
+          PORT_PART=$(echo "$EXPECTED_URL" | cut -d':' -f2-)
+          if [[ "$HOST_PART" =~ ^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "expected-url=$EXPECTED_URL" >> "$GITHUB_OUTPUT"
+          else
+            EFFECTIVE_HOST=${RESOLVED_HOST:-$HOST}
+            echo "expected-url=$EFFECTIVE_HOST:$PORT_PART" >> "$GITHUB_OUTPUT"
+          fi
+
+
+
       # create server in hetzner
       - uses: snow-monkeys-modules/hetzner-tf/.github/actions/server@main
         id: server_ip
@@ -114,13 +154,13 @@ jobs:
           provider: ${{ inputs.provider }}
           type: ${{ inputs.type }}
           name: ${{ inputs.name }}
-          host: ${{ inputs.host }}
+          host: ${{ steps.get-resource-name.outputs.response || inputs.host }}
           ssh-public-key: ${{ secrets.ssh-public-key }}
           ssh-private-key: ${{ secrets.ssh-private-key }}
           snow-github-token: ${{ secrets.snow-github-token }}
           snow-token: ${{ secrets.snow-token }}
           env-values: ${{ secrets.env-values }}
-          expected-url: ${{ inputs.expected-url }}
+          expected-url: ${{ steps.assign-host-to-expected-url.outputs.expected-url || inputs.expected-url }}
 
       # output address for docker compose service
       - name: Use output
@@ -135,13 +175,13 @@ jobs:
           provider: ${{ inputs.provider }}
           type: ${{ inputs.type }}
           name: ${{ inputs.name }}
-          host: ${{ inputs.host }}
+          host: ${{ steps.get-resource-name.outputs.response || inputs.host }}
           ssh-public-key: ${{ secrets.ssh-public-key }}
           ssh-private-key: ${{ secrets.ssh-private-key }}
           snow-github-token: ${{ secrets.snow-github-token }}
           snow-token: ${{ secrets.snow-token }}
           env-values: ${{ secrets.env-values }}
-          expected-url: ${{ inputs.expected-url }}
+          expected-url: ${{ steps.assign-host-to-expected-url.outputs.expected-url || inputs.expected-url }}
 
       # output address for docker compose service
       - name: Use output
