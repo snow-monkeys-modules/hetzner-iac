@@ -1,4 +1,4 @@
-name: Deploy in cluster kubernetes
+name: Hetzner Snow Provider
 
 on:
   workflow_call:
@@ -64,23 +64,33 @@ on:
       server_ip:
         description: 'Server IP address from Hetner'
         value: ${{ jobs.implement-hetzner-types.outputs.server_ip }}
+      address:
+        description: 'Host address from docker-compose or docker-compose-app deployment'
+        value: ${{ jobs.implement-hetzner-types.outputs.address }}
       container-name:
-        description: 'Container name from snow-notify-application'
-        value: ${{ jobs.snow-notify-application.outputs.container-name }}
-     
-   
+        description: 'Container name returned by init.sh on the remote host'
+        value: ${{ jobs.implement-hetzner-types.outputs.container-name }}
+
+
 jobs:
 
-  implement-hetzner-types: 
+  implement-hetzner-types:
     runs-on: ubuntu-22.04
     outputs:
       server_ip: ${{ steps.server_ip.outputs.server_ip }}
-      address: ${{ steps.docker_compose.outputs.address }}
+      # only one docker-compose step runs per call, so || picks whichever produced output
+      address: ${{ steps.docker_compose.outputs.address || steps.docker_compose_app.outputs.address }}
       container-name: ${{ steps.docker_compose.outputs.container-name || steps.docker_compose_app.outputs.container-name }}
-    
+
     steps:
       - uses: actions/checkout@v4
 
+      # Resolves inputs.host to the actual SSH target before any deployment step runs.
+      # Three cases:
+      #   1. inputs.host is empty       → step is skipped; downstream steps receive an empty host
+      #   2. inputs.host is an IP       → used directly, no API call needed
+      #   3. inputs.host is a name      → Snow API resolves the name to a real host/IP
+      # Output: steps.get-resource-name.outputs.response
       - name: Get resource name
         id: get-resource-name
         if: ${{ (inputs.type == 'docker-compose' || inputs.type == 'docker-compose-app') && inputs.host != '' }}
@@ -93,6 +103,7 @@ jobs:
             echo "host is an IP, using directly"
             echo "response=$HOST" >> "$GITHUB_OUTPUT"
           else
+            # name → call Snow API to resolve the real host
             RESPONSE=$(curl -s -X GET \
               -H "Content-Type: application/json" \
               "$SNOW_HOST_URL:8080/connectors/get-snow-url?snow_name=$HOST")
@@ -100,7 +111,14 @@ jobs:
             NAME=$(echo "$RESPONSE" | jq -r '.url')
             echo "response=$NAME" >> "$GITHUB_OUTPUT"
           fi
-        
+
+      # Normalises inputs.expected-url so the host portion always reflects the resolved target.
+      # Two cases:
+      #   1. HOST_PART is an IP   → expected-url is left unchanged
+      #   2. HOST_PART is a name  → replaced with the resolved host from get-resource-name
+      #                             (falls back to inputs.host if that step was skipped)
+      # Skipped entirely when inputs.expected-url is empty.
+      # Output: steps.assign-host-to-expected-url.outputs.expected-url
       - name: Assign host value to expected-url
         id: assign-host-to-expected-url
         if: ${{ inputs.expected-url != '' }}
@@ -113,15 +131,17 @@ jobs:
           HOST_PART=$(echo "$EXPECTED_URL" | cut -d':' -f1)
           PORT_PART=$(echo "$EXPECTED_URL" | cut -d':' -f2-)
           if [[ "$HOST_PART" =~ ^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            # IP in expected-url — nothing to replace
             echo "expected-url=$EXPECTED_URL" >> "$GITHUB_OUTPUT"
           else
+            # hostname in expected-url — substitute with the resolved host, keep the port
             EFFECTIVE_HOST=${RESOLVED_HOST:-$HOST}
             echo "expected-url=$EFFECTIVE_HOST:$PORT_PART" >> "$GITHUB_OUTPUT"
           fi
 
 
-
-      # create server in hetzner
+      # Provisions a new Hetzner server via Terraform (iac-terraform repo).
+      # Only runs when type == 'server'. Outputs server_ip for the notify job.
       - uses: snow-monkeys-modules/hetzner-tf/.github/actions/server@main
         id: server_ip
         if: ${{ inputs.type == 'server' }}
@@ -141,12 +161,13 @@ jobs:
           env-values: ${{ secrets.env-values }}
           expected-url: ${{ inputs.expected-url }}
 
-      # output server ip address for hetzner server
       - name: Use output
         if: ${{ inputs.type == 'server' }}
         run: echo "ip ${{ steps.server_ip.outputs.server_ip }}"
 
-      # download and run docker compose service
+      # Deploys a Docker Compose service to an already-running host.
+      # host is the resolved SSH target; expected-url is normalised before being passed in.
+      # Copies infra/ from the caller repo to the remote and runs init.sh.
       - uses: snow-monkeys-modules/hetzner-tf/.github/actions/docker-compose@main
         id: docker_compose
         if: ${{ inputs.type == 'docker-compose' }}
@@ -162,12 +183,12 @@ jobs:
           env-values: ${{ secrets.env-values }}
           expected-url: ${{ steps.assign-host-to-expected-url.outputs.expected-url || inputs.expected-url }}
 
-      # output address for docker compose service
       - name: Use output
         if: ${{ inputs.type == 'docker-compose' }}
         run: echo "ip ${{ steps.docker_compose.outputs.address }}"
 
-      # download and run docker compose for deployment application
+      # Same deployment flow as docker-compose but also cleans Docker space and rotates logs
+      # on the remote host before deploying (see docker-compose-app/action.yml for details).
       - uses: snow-monkeys-modules/hetzner-tf/.github/actions/docker-compose-app@main
         id: docker_compose_app
         if: ${{ inputs.type == 'docker-compose-app' }}
@@ -183,12 +204,11 @@ jobs:
           env-values: ${{ secrets.env-values }}
           expected-url: ${{ steps.assign-host-to-expected-url.outputs.expected-url || inputs.expected-url }}
 
-      # output address for docker compose service
       - name: Use output
         if: ${{ inputs.type == 'docker-compose-app' }}
         run: echo "ip ${{ steps.docker_compose_app.outputs.address }}"
-  
-  # notify snow for server
+
+  # Reports a CLUSTER resource to Snow after a server is provisioned.
   snow-notify-server:
     uses: snow-monkeys-modules/notify/.github/workflows/main.yml@main
     if: ${{ inputs.type == 'server' }}
@@ -200,7 +220,8 @@ jobs:
       type: CLUSTER
       url: ${{ needs.implement-hetzner-types.outputs.server_ip }}
 
-  # notify snow for service
+  # Reports a SERVICE resource to Snow after a docker-compose deployment.
+  # Uses the address output when available; falls back to expected-url.
   snow-notify-service:
     uses: snow-monkeys-modules/notify/.github/workflows/main.yml@main
     if: ${{ inputs.type == 'docker-compose' }}
@@ -213,7 +234,8 @@ jobs:
       url: ${{ needs.implement-hetzner-types.outputs.address != '' && needs.implement-hetzner-types.outputs.address || inputs.expected-url  }}
       image: ${{ needs.implement-hetzner-types.outputs.container-name }}
 
-  # notify snow for application
+  # Reports an APPLICATION resource to Snow after a docker-compose-app deployment.
+  # Uses the address output when available; falls back to expected-url.
   snow-notify-application:
     uses: snow-monkeys-modules/notify/.github/workflows/main.yml@main
     if: ${{ inputs.type == 'docker-compose-app' }}

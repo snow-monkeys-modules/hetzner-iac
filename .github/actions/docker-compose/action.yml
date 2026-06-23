@@ -1,5 +1,5 @@
 name: docker-compose-tf
-description: Docker Compose with Terraform
+description: Docker Compose Service
 author: Yabin Monroy
 
 inputs:
@@ -55,7 +55,8 @@ runs:
   steps:
     - uses: actions/checkout@v4
 
-    # setup ssh
+    # Writes the SSH private key to disk and adds the remote host to known_hosts.
+    # chmod 600 is required — SSH rejects keys with looser permissions.
     - name: Setup SSH
       shell: bash
       env:
@@ -68,7 +69,9 @@ runs:
         chmod 600 ~/.ssh/id_ed25519
         ssh-keyscan -H $SSH_HOST >> ~/.ssh/known_hosts
 
-    # connect to hetzner server and run docker compose script
+    # Copies deployment scripts from the caller's infra/ directory to the remote host
+    # and writes env-values as a .env file.
+    # printf is used instead of echo to avoid adding a trailing newline to the secret.
     - name: Create remote directory
       shell: bash
       env:
@@ -80,7 +83,10 @@ runs:
         ssh root@$SSH_HOST "mkdir -p /tmp/deployment-script"
         scp -r ./infra/* root@$SSH_HOST:/tmp/deployment-script/
         printf '%s' "$ENV_VALUES" | ssh root@$SSH_HOST "cat > /tmp/deployment-script/.env"
-    
+
+    # Runs init.sh on the remote host and captures its stdout as the container name.
+    # ADDRESS prefers the SSH host; falls back to expected-url for hosts that sit
+    # behind a load balancer or proxy and do not expose their own IP directly.
     - name: Make scripts be executable
       id: make-scripts
       shell: bash
@@ -94,4 +100,3 @@ runs:
         ADDRESS=${SSH_HOST:-$EXPECTED_URL}
         echo "address=$ADDRESS" >> $GITHUB_OUTPUT
         echo "container-name=$CONTAINER_NAME" >> $GITHUB_OUTPUT
-

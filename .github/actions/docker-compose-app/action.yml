@@ -1,5 +1,5 @@
 name: docker-compose-app-tf
-description: Docker Compose with Terraform
+description: Docker Compose App
 author: Yabin Monroy
 
 inputs:
@@ -55,7 +55,8 @@ runs:
   steps:
     - uses: actions/checkout@v4
 
-    # setup ssh
+    # Writes the SSH private key to disk and adds the remote host to known_hosts.
+    # chmod 600 is required — SSH rejects keys with looser permissions.
     - name: Setup SSH
       shell: bash
       env:
@@ -68,6 +69,18 @@ runs:
         chmod 600 ~/.ssh/id_ed25519
         ssh-keyscan -H $SSH_HOST >> ~/.ssh/known_hosts
 
+    # Reclaims disk space on the remote host before deploying.
+    # Steps in order:
+    #   1. Merge log rotation config into /etc/docker/daemon.json via jq so existing
+    #      keys are preserved. Sets json-file driver with 10 MB / 3 file cap (~30 MB max).
+    #   2. Reload the daemon to apply the new config without killing running containers.
+    #      Falls back to restart if the distro does not support reload.
+    #   3. Truncate existing container log files in place with truncate -s 0.
+    #      Truncation (not deletion) keeps the file descriptor valid for containers
+    #      that are still writing, so no running container is disrupted.
+    #   4. Prune stopped containers, dangling images, unused networks, and build cache.
+    #      -a and --volumes are intentionally omitted: -a would remove tagged images
+    #      needed by running services; --volumes would destroy persistent data.
     - name: Clean Docker space
       shell: bash
       env:
@@ -88,7 +101,9 @@ runs:
           docker system df && docker system prune -f
         "
 
-    # connect to hetzner server and run docker compose script
+    # Copies deployment scripts from the caller's infra/ directory to the remote host
+    # and writes env-values as a .env file.
+    # printf is used instead of echo to avoid adding a trailing newline to the secret.
     - name: Create remote directory
       shell: bash
       env:
@@ -100,7 +115,10 @@ runs:
         ssh root@$SSH_HOST "mkdir -p /tmp/deployment-script"
         scp -r ./infra/* root@$SSH_HOST:/tmp/deployment-script/
         printf '%s' "$ENV_VALUES" | ssh root@$SSH_HOST "cat > /tmp/deployment-script/.env"
-    
+
+    # Runs init.sh on the remote host and captures its stdout as the container name.
+    # ADDRESS prefers the SSH host; falls back to expected-url for hosts that sit
+    # behind a load balancer or proxy and do not expose their own IP directly.
     - name: Make scripts be executable
       id: make-scripts
       shell: bash
@@ -114,4 +132,3 @@ runs:
         ADDRESS=${SSH_HOST:-$EXPECTED_URL}
         echo "address=$ADDRESS" >> $GITHUB_OUTPUT
         echo "container-name=$CONTAINER_NAME" >> $GITHUB_OUTPUT
-

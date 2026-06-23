@@ -64,6 +64,8 @@ runs:
   steps:
     - uses: actions/checkout@v4
 
+    # Clones the private Terraform module repo using the Snow GitHub token.
+    # The Terraform module lives at iac-terraform/v1/modules/dev/hetzner/server.
     - name: 1. Clone snow hetzner server cluster repo
       shell: bash
       run: |
@@ -77,8 +79,10 @@ runs:
         echo "------------ list files ------------"
         ls
         echo "---------------------"
-      
-        
+
+
+    # Writes env-values as a .env file inside the Terraform module directory
+    # so init.sh on the new server can read the application's environment.
     - name: Write env file
       shell: bash
       env:
@@ -86,6 +90,10 @@ runs:
       run: |
         printf '%s' "$ENV_VALUES" > iac-terraform/v1/modules/dev/hetzner/server/.env
 
+    # Provisions the Hetzner server via Terraform.
+    # Server parameters are passed as TF_VAR_* env vars to avoid inline expression injection.
+    # continue-on-error allows the notify job to still report a partial result if apply fails.
+    # Output: server_ip extracted from terraform output -raw server_ipv4.
     - name: Create Hetzner Server
       shell: bash
       id: create-server
@@ -110,7 +118,10 @@ runs:
         terraform output
         echo "server_ip=$(terraform output -raw server_ipv4)" >> $GITHUB_OUTPUT
 
-    # setup ssh
+    # Writes the SSH private key and waits for the new server's SSH port to be ready.
+    # Two sleeps are used: one before writing the key (cloud init delay), one before
+    # scanning the host key (sshd startup delay). ssh-keyscan || true prevents failure
+    # if the host is not yet reachable on the first attempt.
     - name: Setup SSH
       shell: bash
       continue-on-error: true
@@ -127,7 +138,8 @@ runs:
         sleep 15
         ssh-keyscan -H $SSH_HOST >> ~/.ssh/known_hosts || true
 
-    # connect to hetzner server and run docker compose script
+    # Copies the caller's infra/ directory to the remote server and writes the .env file.
+    # The until loop polls SSH until the server is accepting connections before proceeding.
     - name: Create remote directory
       shell: bash
       continue-on-error: true
@@ -146,9 +158,11 @@ runs:
         scp -r ./infra/* root@$SSH_HOST:/tmp/initial-setup/
         printf '%s' "$ENV_VALUES" | ssh root@$SSH_HOST "cat > /tmp/initial-setup/.env"
 
+    # Runs init.sh on the new server to bootstrap the application.
+    # The extra sleep gives init.sh time to complete before the job reports success.
     - name: Make scripts be executable
       shell: bash
-      if: ${{ inputs.destroy == 'false' && steps.create-server.outcome == 'success' }}  
+      if: ${{ inputs.destroy == 'false' && steps.create-server.outcome == 'success' }}
       continue-on-error: true
       env:
         SSH_PUBLIC_KEY: ${{ inputs.ssh-public-key }}
@@ -160,7 +174,8 @@ runs:
         sleep 15
         echo "address=$SSH_HOST" >> $GITHUB_OUTPUT
 
-          
+    # Runs terraform destroy twice: the second pass catches resources that fail on the
+    # first attempt due to dependency ordering or transient API errors.
     - name: Destroy Hetzner Server
       shell: bash
       if: ${{ inputs.destroy == 'true' }}
