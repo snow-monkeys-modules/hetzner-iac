@@ -7,6 +7,28 @@
 
 ---
 
+## Prerequisites
+
+Before using this module you need:
+
+- A [Hetzner Cloud](https://www.hetzner.com/cloud) account and project
+- A **Hetzner API token** with read/write permissions — required for `type: server` only (create under *Security → API Tokens* in the Hetzner Cloud Console)
+- An **SSH key pair** — the public key added to your Hetzner project (*Security → SSH Keys*), both stored as GitHub Actions secrets
+- A **Snow token** and **Snow GitHub token** for registering the deployment with Snow Monkeys
+
+Add the following secrets to your GitHub repository (*Settings → Secrets and variables → Actions*):
+
+| Secret | Required for | Description |
+|---|---|---|
+| `HCLOUD_TOKEN` | `server` | Hetzner Cloud API token |
+| `SSH_PUBLIC_KEY` | all types | Public SSH key added to your Hetzner project |
+| `SSH_PRIVATE_KEY` | all types | Private SSH key matching the key added to your Hetzner project |
+| `SNOW_GITHUB_TOKEN` | all types | GitHub token used by Snow Monkeys to access the deployment repository |
+| `SNOW_TOKEN` | all types | Snow Monkeys pipeline token |
+| `ENV_VALUES` | all types (optional) | Newline-separated `KEY=VALUE` pairs written to `.env` on the remote host before deployment |
+
+---
+
 ## Server
 
 Provisions a new Hetzner Cloud server via Terraform and bootstraps it with `infra/init.sh`.
