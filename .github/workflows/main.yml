@@ -210,10 +210,11 @@ jobs:
 
   # Reports a CLUSTER resource to Snow after a server is provisioned.
   snow-notify-server:
-    uses: snow-monkeys-modules/notify/.github/workflows/main.yml@main
+    uses: snow-monkeys-modules/snow-iac/.github/workflows/main.yml@main
     if: ${{ inputs.type == 'server' }}
     needs: implement-hetzner-types
     with:
+      workflow-type: notify
       snow-host-url: ${{ inputs.snow-host-url }}
       provider: ${{ inputs.provider }}
       name: ${{ inputs.name }}
@@ -223,10 +224,11 @@ jobs:
   # Reports a SERVICE resource to Snow after a docker-compose deployment.
   # Uses the address output when available; falls back to expected-url.
   snow-notify-service:
-    uses: snow-monkeys-modules/notify/.github/workflows/main.yml@main
+    uses: snow-monkeys-modules/snow-iac/.github/workflows/main.yml@main
     if: ${{ inputs.type == 'docker-compose' }}
     needs: implement-hetzner-types
     with:
+      workflow-type: notify
       snow-host-url: ${{ inputs.snow-host-url }}
       provider: ${{ inputs.provider }}
       name: ${{ inputs.name }}
@@ -237,10 +239,11 @@ jobs:
   # Reports an APPLICATION resource to Snow after a docker-compose-app deployment.
   # Uses the address output when available; falls back to expected-url.
   snow-notify-application:
-    uses: snow-monkeys-modules/notify/.github/workflows/main.yml@main
+    uses: snow-monkeys-modules/snow-iac/.github/workflows/main.yml@main
     if: ${{ inputs.type == 'docker-compose-app' }}
     needs: implement-hetzner-types
     with:
+      workflow-type: notify
       snow-host-url: ${{ inputs.snow-host-url }}
       provider: ${{ inputs.provider }}
       name: ${{ inputs.name }}
