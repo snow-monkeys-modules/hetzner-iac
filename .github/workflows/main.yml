@@ -142,7 +142,7 @@ jobs:
 
       # Provisions a new Hetzner server via Terraform (iac-terraform repo).
       # Only runs when type == 'server'. Outputs server_ip for the notify job.
-      - uses: snow-monkeys-modules/hetzner-tf/.github/actions/server@main
+      - uses: snow-monkeys-modules/hetzner-iac/.github/actions/server@main
         id: server_ip
         if: ${{ inputs.type == 'server' }}
         with:
@@ -168,7 +168,7 @@ jobs:
       # Deploys a Docker Compose service to an already-running host.
       # host is the resolved SSH target; expected-url is normalised before being passed in.
       # Copies infra/ from the caller repo to the remote and runs init.sh.
-      - uses: snow-monkeys-modules/hetzner-tf/.github/actions/docker-compose@main
+      - uses: snow-monkeys-modules/hetzner-iac/.github/actions/docker-compose@main
         id: docker_compose
         if: ${{ inputs.type == 'docker-compose' }}
         with:
@@ -189,7 +189,7 @@ jobs:
 
       # Same deployment flow as docker-compose but also cleans Docker space and rotates logs
       # on the remote host before deploying (see docker-compose-app/action.yml for details).
-      - uses: snow-monkeys-modules/hetzner-tf/.github/actions/docker-compose-app@main
+      - uses: snow-monkeys-modules/hetzner-iac/.github/actions/docker-compose-app@main
         id: docker_compose_app
         if: ${{ inputs.type == 'docker-compose-app' }}
         with:
