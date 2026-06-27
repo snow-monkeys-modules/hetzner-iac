@@ -187,6 +187,7 @@ jobs:
         if: ${{ inputs.type == 'docker-compose' }}
         run: echo "ip ${{ steps.docker_compose.outputs.address }}"
 
+        
       # Same deployment flow as docker-compose but also cleans Docker space and rotates logs
       # on the remote host before deploying (see docker-compose-app/action.yml for details).
       - uses: snow-monkeys-modules/hetzner-iac/.github/actions/docker-compose-app@main
