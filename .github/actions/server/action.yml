@@ -16,7 +16,7 @@ inputs:
     description: 'Name of the server'
     required: false
     default: 'snow-server'
-  server_type:
+  server-type:
     description: 'Type of the server'
     required: false
     default: 'cx23'
@@ -102,7 +102,7 @@ runs:
       env:
         TF_VAR_hcloud_token: ${{ inputs.hcloud-token }}
         TF_VAR_name: ${{ inputs.name }}
-        TF_VAR_server_type: ${{ inputs.server_type }}
+        TF_VAR_server_type: ${{ inputs.server-type }}
         TF_VAR_image: ${{ inputs.image }}
         TF_VAR_location: ${{ inputs.location }}
         TF_VAR_ssh_public_key: ${{ inputs.ssh-public-key }}
