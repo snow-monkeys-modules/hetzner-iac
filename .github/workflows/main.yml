@@ -47,6 +47,10 @@ on:
         required: false
         type: string
         default: ''
+      health-url:
+        required: false
+        type: string
+        default: ''
     secrets:
       hcloud-token:
         required: false
@@ -245,8 +249,17 @@ jobs:
     with:
       workflow-type: notify
       snow-host-url: ${{ inputs.snow-host-url }}
-      provider: ${{ inputs.provider }}
       name: ${{ inputs.name }}
       type: APPLICATION
       url: ${{ needs.implement-hetzner-types.outputs.address != '' && needs.implement-hetzner-types.outputs.address || inputs.expected-url}}
       image: ${{ needs.implement-hetzner-types.outputs.container-name }}
+
+  snow-livenessprobe-application:
+    uses: snow-monkeys-modules/snow-iac/.github/workflows/main.yml@main
+    if: ${{ inputs.type == 'docker-compose-app' && inputs.health-url != '' }}
+    needs: snow-notify-application
+    with:
+      workflow-type: health
+      snow-host-url: ${{ inputs.snow-host-url }}
+      snow-name: ${{ inputs.name }}
+      health-url: ${{ inputs.health-url }}
