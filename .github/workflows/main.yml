@@ -259,7 +259,6 @@ jobs:
     if: ${{ inputs.type == 'docker-compose-app' && inputs.health-url != '' }}
     needs: snow-notify-application
     with:
-      workflow-type: health
       snow-host-url: ${{ inputs.snow-host-url }}
       snow-name: ${{ inputs.name }}
       health-url: ${{ inputs.health-url }}
