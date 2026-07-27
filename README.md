@@ -1,6 +1,8 @@
-# hetzner-tf
+# hetzner-iac
 
-Reusable GitHub Actions workflow for provisioning Hetzner Cloud servers and deploying Docker Compose services and applications.
+Reusable GitHub Actions workflow for provisioning Hetzner Cloud servers and deploying Docker Compose services and applications. Consumed by other repositories via `workflow_call`.
+
+Maintainer notes → [CLAUDE.md](CLAUDE.md)
 
 ---
 
@@ -12,6 +14,8 @@ This module covers the three stages of a typical deployment:
 2. **Deploy a service** — deploys a database, message broker, or other backing service via Docker Compose
 3. **Deploy an application** — deploys an application via Docker Compose, with automatic Docker space cleanup and log rotation
 
+After deployment, the workflow notifies the Snow platform (`CLUSTER`, `SERVICE`, or `APPLICATION`). For `docker-compose-app`, an optional health check is queued when `health_url` is set.
+
 ---
 
 ## Quick start
@@ -19,21 +23,35 @@ This module covers the three stages of a typical deployment:
 ```yaml
 jobs:
   deploy:
-    uses: snow-monkeys-modules/hetzner-tf/.github/workflows/main.yml@main
+    uses: snow-monkeys-modules/hetzner-iac/.github/workflows/main.yml@main
     with:
       type: docker-compose-app
       name: my-snow-service-name
       host: my-snow-server-name
-      snow-host-url: https://snow-server
+      snow_host_url: https://snow.internal
+      git_type: github
     secrets:
-      ssh-public-key: ${{ secrets.SSH_PUBLIC_KEY }}
-      ssh-private-key: ${{ secrets.SSH_PRIVATE_KEY }}
-      snow-github-token: ${{ secrets.SNOW_GITHUB_TOKEN }}
-      snow-token: ${{ secrets.SNOW_TOKEN }}
-      env-values: ${{ secrets.ENV_VALUES }}
+      ssh_public_key: ${{ secrets.SSH_PUBLIC_KEY }}
+      ssh_private_key: ${{ secrets.SSH_PRIVATE_KEY }}
+      snow_github_token: ${{ secrets.SNOW_GITHUB_TOKEN }}
+      snow_token: ${{ secrets.SNOW_TOKEN }}
+      env_values: ${{ secrets.ENV_VALUES }}
 ```
 
+For server provisioning, also pass `server_type`, `image`, `location`, and the `hcloud_token` secret. Optional on `docker-compose-app`: `health_url`, `expected_url`.
+
 See [docs/EXAMPLES.md](docs/EXAMPLES.md) for full examples of all three deployment types.
+
+---
+
+## Naming conventions
+
+| Layer | Convention |
+|---|---|
+| Workflow inputs, outputs, secrets | snake_case (`server_type`, `server_ip`, `git_type`) |
+| Snow API query params and JSON bodies | camelCase (`snowName`, `actorId`, `gitType`) |
+
+`actor` and `actorId` for Snow are taken from `github.actor` and `github.actor_id` automatically.
 
 ---
 
@@ -53,27 +71,31 @@ See [docs/EXAMPLES.md](docs/EXAMPLES.md) for full examples of all three deployme
 |---|---|---|---|
 | `type` | No | `server` | Deployment type: `server`, `docker-compose`, or `docker-compose-app` |
 | `name` | No | `snow-server` | Resource name used for identification in Snow |
-| `host` | No | `snow-server` | Target host — accepts an IP, a hostname, or a Snow service name |
-| `snow-host-url` | No | `''` | Base URL of the Snow API (e.g. `https://snow.internal`) |
+| `host` | No | `snow-server` | Target host — IP, hostname, or Snow service name (not used for `type: server`) |
+| `snow_host_url` | No | `''` | Base URL of the Snow API (e.g. `https://snow.internal`); bare IPs get `https://` prepended |
+| `git_type` | No | `github` | Git provider type sent to Snow (e.g. `github`) |
 | `provider` | No | `hetzner` | Cloud provider |
 | `server_type` | No | `cx23` | Hetzner server type (only for `type: server`) |
 | `image` | No | `ubuntu-22.04` | OS image (only for `type: server`) |
 | `location` | No | `hel1` | Hetzner datacenter location (only for `type: server`) |
 | `destroy` | No | `false` | Set to `true` to destroy the server instead of creating it |
 | `environment` | No | `''` | GitHub environment name |
-| `expected-url` | No | `''` | URL reported to Snow; hostname portion is replaced with the resolved host automatically |
+| `expected_url` | No | `''` | URL reported to Snow; hostname portion is replaced with the resolved host automatically |
+| `health_url` | No | `''` | Health check URL; when set on `docker-compose-app`, queues a liveness probe in Snow after deploy |
 
 ### `host` resolution
 
-The `host` input is resolved before deployment:
+Runs for `docker-compose` and `docker-compose-app` when `host` is not empty:
 
 - **Empty** — step is skipped; the raw value is passed through
 - **IP address** (`1.2.3.4`) — used directly, no API call
-- **Name** (`my-service`) — resolved to the actual host via the Snow API
+- **Name** (`my-service`) — resolved via Snow API: `GET {snow_host_url}:8080/connectors/get-snow-url?snowName={host}&actorId={github.actor_id}&gitType={git_type}`
 
-### `expected-url` resolution
+`http://` / `https://` prefixes on `host` are stripped before SSH.
 
-If `expected-url` contains a hostname (e.g. `my-service:3000`), the hostname is replaced with the resolved `host` value, keeping the port. If it already contains an IP, it is left unchanged.
+### `expected_url` resolution
+
+If `expected_url` contains a hostname (e.g. `my-service:3000`), the hostname is replaced with the resolved `host` value, keeping the port. If it already contains an IP, it is left unchanged.
 
 ---
 
@@ -81,14 +103,14 @@ If `expected-url` contains a hostname (e.g. `my-service:3000`), the hostname is 
 
 | Secret | Description |
 |---|---|
-| `ssh-public-key` | SSH public key added to the remote server |
-| `ssh-private-key` | SSH private key used to connect (ed25519) |
-| `hcloud-token` | Hetzner Cloud API token (only for `type: server`) |
-| `snow-token` | Snow API token |
-| `snow-github-token` | GitHub token used to clone private Snow modules |
-| `env-values` | Environment variables written as a `.env` file on the remote host |
+| `ssh_public_key` | SSH public key added to the remote server |
+| `ssh_private_key` | SSH private key used to connect (ed25519) |
+| `hcloud_token` | Hetzner Cloud API token (only for `type: server`) |
+| `snow_token` | Snow API token |
+| `snow_github_token` | GitHub token used to clone private Snow modules |
+| `env_values` | Environment variables written as a `.env` file on the remote host |
 
-`env-values` format — newline-separated `KEY=VALUE` pairs:
+`env_values` format — newline-separated `KEY=VALUE` pairs:
 
 ```
 DATABASE_URL=postgres://...
@@ -104,7 +126,7 @@ PORT=3000
 |---|---|
 | `server_ip` | Public IP of the provisioned server (`type: server` only) |
 | `address` | Resolved host address from `docker-compose` or `docker-compose-app` deployment |
-| `container-name` | Container name returned by `init.sh` on the remote host |
+| `container_name` | Container name returned by `init.sh` on the remote host |
 
 ---
 
@@ -159,3 +181,4 @@ The contents of `infra/` are copied to `/tmp/deployment-script/` on the remote h
 
 - [docs/EXAMPLES.md](docs/EXAMPLES.md) — full workflow examples for all three deployment types
 - [docs/INTERNAL.md](docs/INTERNAL.md) — implementation details and flow diagrams for maintainers
+- [CLAUDE.md](CLAUDE.md) — maintainer and AI editing guidelines

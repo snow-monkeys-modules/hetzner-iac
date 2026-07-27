@@ -24,45 +24,55 @@ inputs:
     description: 'Destroy the cluster'
     required: false
     default: 'false'
-  ssh-public-key:
+  ssh_public_key:
     description: 'SSH public key'
     required: false
-  ssh-private-key:
+  ssh_private_key:
     description: 'SSH private key'
     required: false
-  snow-github-token:
+  snow_github_token:
     description: 'GitHub token'
     required: false
-  snow-token:
+  snow_token:
     description: 'Snow API token'
     required: false
-  env-values:
+  env_values:
     description: 'Environment variables as key=value pairs'
     required: false
-  expected-url:
+  expected_url:
     description: 'Expected URL if empty output'
     required: false
 outputs:
   address:
     description: 'Server IP address from Hetner'
-    value: ${{ steps.docker-compose.outputs.address }}
-  container-name:
+    value: ${{ steps.make-scripts.outputs.address }}
+  container_name:
     description: 'Container name returned by init.sh'
-    value: ${{ steps.make-scripts.outputs.container-name }}
+    value: ${{ steps.make-scripts.outputs.container_name }}
 
 runs:
   using: "composite"
   steps:
     - uses: actions/checkout@v4
 
+    - name: remove http and https from ip if is needed
+      id: remove-http-https
+      shell: bash
+      env:
+        SSH_HOST: ${{ inputs.host }}
+      run: |
+        SSH_HOST="${SSH_HOST#https://}"
+        SSH_HOST="${SSH_HOST#http://}"
+        echo "host=$SSH_HOST" >> "$GITHUB_OUTPUT"
+
     # Writes the SSH private key to disk and adds the remote host to known_hosts.
     # chmod 600 is required — SSH rejects keys with looser permissions.
     - name: Setup SSH
       shell: bash
       env:
-        SSH_PUBLIC_KEY: ${{ inputs.ssh-public-key }}
-        SSH_PRIVATE_KEY: ${{ inputs.ssh-private-key}}
-        SSH_HOST: ${{ inputs.host }}
+        SSH_PUBLIC_KEY: ${{ inputs.ssh_public_key }}
+        SSH_PRIVATE_KEY: ${{ inputs.ssh_private_key}}
+        SSH_HOST: ${{ steps.remove-http-https.outputs.host }}
       run: |
         mkdir -p ~/.ssh
         echo "$SSH_PRIVATE_KEY" > ~/.ssh/id_ed25519
@@ -70,33 +80,33 @@ runs:
         ssh-keyscan -H $SSH_HOST >> ~/.ssh/known_hosts
 
     # Copies deployment scripts from the caller's infra/ directory to the remote host
-    # and writes env-values as a .env file.
+    # and writes env_values as a .env file.
     # printf is used instead of echo to avoid adding a trailing newline to the secret.
     - name: Create remote directory
       shell: bash
       env:
-        SSH_PUBLIC_KEY: ${{ inputs.ssh-public-key }}
-        SSH_PRIVATE_KEY: ${{ inputs.ssh-private-key }}
-        SSH_HOST: ${{ inputs.host }}
-        ENV_VALUES: ${{ inputs.env-values }}
+        SSH_PUBLIC_KEY: ${{ inputs.ssh_public_key }}
+        SSH_PRIVATE_KEY: ${{ inputs.ssh_private_key }}
+        SSH_HOST: ${{ steps.remove-http-https.outputs.host }}
+        ENV_VALUES: ${{ inputs.env_values }}
       run: |
         ssh root@$SSH_HOST "mkdir -p /tmp/deployment-script"
         scp -r ./infra/* root@$SSH_HOST:/tmp/deployment-script/
         printf '%s' "$ENV_VALUES" | ssh root@$SSH_HOST "cat > /tmp/deployment-script/.env"
 
     # Runs init.sh on the remote host and captures its stdout as the container name.
-    # ADDRESS prefers the SSH host; falls back to expected-url for hosts that sit
+    # ADDRESS prefers the SSH host; falls back to expected_url for hosts that sit
     # behind a load balancer or proxy and do not expose their own IP directly.
     - name: Make scripts be executable
       id: make-scripts
       shell: bash
       env:
-        SSH_PUBLIC_KEY: ${{ inputs.ssh-public-key }}
-        SSH_PRIVATE_KEY: ${{ inputs.ssh-private-key}}
-        SSH_HOST: ${{ inputs.host }}
-        EXPECTED_URL: ${{ inputs.expected-url }}
+        SSH_PUBLIC_KEY: ${{ inputs.ssh_public_key }}
+        SSH_PRIVATE_KEY: ${{ inputs.ssh_private_key}}
+        SSH_HOST: ${{ steps.remove-http-https.outputs.host }}
+        EXPECTED_URL: ${{ inputs.expected_url }}
       run: |
         CONTAINER_NAME=$(ssh root@$SSH_HOST "cd /tmp/deployment-script && bash init.sh")
         ADDRESS=${SSH_HOST:-$EXPECTED_URL}
         echo "address=$ADDRESS" >> $GITHUB_OUTPUT
-        echo "container-name=$CONTAINER_NAME" >> $GITHUB_OUTPUT
+        echo "container_name=$CONTAINER_NAME" >> $GITHUB_OUTPUT

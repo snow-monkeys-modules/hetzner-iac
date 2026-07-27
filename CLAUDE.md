@@ -1,6 +1,8 @@
-# hetzner-tf — Claude Code instructions
+# hetzner-iac — Claude Code instructions
 
 This repository is a **reusable GitHub Actions workflow** for provisioning Hetzner Cloud servers and deploying Docker Compose services and applications. It is consumed by other repositories via `workflow_call`.
+
+External usage reference → [README.md](README.md)
 
 ---
 
@@ -22,6 +24,19 @@ README.md                           # External usage docs
 
 ---
 
+## Naming conventions
+
+| Layer | Convention | Examples |
+|---|---|---|
+| Workflow inputs, outputs, secrets | snake_case | `server_type`, `server_ip`, `git_type`, `snow_host_url` |
+| Snow API query params and JSON bodies | camelCase | `snowName`, `actorId`, `gitType`, `healthCheckUrl` |
+| `snow-iac` workflow inputs (external) | kebab-case | `snow-host-url`, `git-type`, `health-url` — map from snake_case in `main.yml` |
+| Terraform env vars | snake_case (external) | `TF_VAR_server_type`, `server_ipv4` |
+
+Do not rename Terraform or SSH path conventions.
+
+---
+
 ## Deployment types
 
 | `type` | Action used | What it does |
@@ -30,15 +45,21 @@ README.md                           # External usage docs
 | `docker-compose` | `actions/docker-compose` | Deploys a Docker Compose service to an existing host |
 | `docker-compose-app` | `actions/docker-compose-app` | Same as above + Docker cleanup and log rotation |
 
+After deploy, `main.yml` calls `snow-monkeys-modules/snow-iac` to notify Snow (`CLUSTER` / `SERVICE` / `APPLICATION`). When `health_url` is set on `docker-compose-app`, a liveness probe job runs after notify.
+
 ---
 
 ## Key rules when editing this repo
 
 - **Never use `docker system prune -af --volumes`** — `-a` removes tagged images needed by running services; `--volumes` destroys persistent data. Use `docker system prune -f` only.
 - **Never interpolate `${{ inputs.* }}` or `${{ secrets.* }}` inline inside `run:` blocks** — always move them into `env:` vars at the step level to prevent expression injection.
-- **`host` resolution logic lives in `get-resource-name`** — empty → skip, IP → pass through, name → Snow API call. Do not duplicate this logic elsewhere.
-- **`expected-url` resolution lives in `assign-host-to-expected-url`** — IP host part → unchanged, name host part → replace with resolved host, keep port.
+- **`host` resolution lives in `get-resource-name`** — empty → skip, IP → pass through, name → Snow API (`snowName`, `actorId` from `github.actor_id`, `gitType` query params). Do not duplicate elsewhere.
+- **`actor` and `actor-id` for Snow notify/liveness** come from `github.actor` and `github.actor_id`; do not add caller inputs for them.
+- **Bare IP `snow_host_url` values** get `https://` prepended in `get-resource-name` before the API call.
+- **`http://` / `https://` prefixes on `host`** are stripped in composite actions (`remove-http-https` step) before SSH.
+- **`expected_url` resolution lives in `assign-host-to-expected-url`** — IP host part → unchanged, name host part → replace with resolved host, keep port.
 - Each deployment type runs in a single job (`implement-hetzner-types`). Only one action step runs per call — the `||` on job outputs is intentional.
+- **When calling `snow-iac`**, translate snake_case inputs to that repo's kebab-case inputs (e.g. `inputs.snow_host_url` → `snow-host-url`).
 
 ---
 
@@ -50,7 +71,7 @@ Callers receive these outputs from `main.yml`:
 |---|---|
 | `server_ip` | `type: server` |
 | `address` | `type: docker-compose` or `docker-compose-app` |
-| `container-name` | `type: docker-compose` or `docker-compose-app` |
+| `container_name` | `type: docker-compose` or `docker-compose-app` |
 
 ---
 
@@ -59,21 +80,23 @@ Callers receive these outputs from `main.yml`:
 ```yaml
 jobs:
   deploy:
-    uses: snow-monkeys-modules/hetzner-tf/.github/workflows/main.yml@main
+    uses: snow-monkeys-modules/hetzner-iac/.github/workflows/main.yml@main
     with:
       type: docker-compose-app       # server | docker-compose | docker-compose-app
       name: my-service               # Snow resource name
       host: my-server                # IP, hostname, or Snow service name
-      snow-host-url: https://snow.internal
+      snow_host_url: https://snow.internal
+      git_type: github
     secrets:
-      ssh-public-key: ${{ secrets.SSH_PUBLIC_KEY }}
-      ssh-private-key: ${{ secrets.SSH_PRIVATE_KEY }}
-      snow-github-token: ${{ secrets.SNOW_GITHUB_TOKEN }}
-      snow-token: ${{ secrets.SNOW_TOKEN }}
-      env-values: ${{ secrets.ENV_VALUES }}
+      ssh_public_key: ${{ secrets.SSH_PUBLIC_KEY }}
+      ssh_private_key: ${{ secrets.SSH_PRIVATE_KEY }}
+      snow_github_token: ${{ secrets.SNOW_GITHUB_TOKEN }}
+      snow_token: ${{ secrets.SNOW_TOKEN }}
+      env_values: ${{ secrets.ENV_VALUES }}
 ```
 
 For server provisioning also pass:
+
 ```yaml
     with:
       type: server
@@ -81,7 +104,14 @@ For server provisioning also pass:
       image: ubuntu-22.04            # ubuntu-22.04 ubuntu-24.04 | debian-11 debian-12 | rocky-8 rocky-9
       location: hel1                 # fsn1 nbg1 hel1 | ash hil | sin
     secrets:
-      hcloud-token: ${{ secrets.HCLOUD_TOKEN }}
+      hcloud_token: ${{ secrets.HCLOUD_TOKEN }}
+```
+
+Optional on `docker-compose-app`:
+
+```yaml
+      health_url: https://my-app/health
+      expected_url: my-service:3000  # hostname replaced with resolved host; port kept
 ```
 
 ---
@@ -101,6 +131,6 @@ infra/
 
 ## Documentation
 
-- Full examples → `docs/EXAMPLES.md`
-- Implementation details and Mermaid flow diagrams → `docs/INTERNAL.md`
-- External usage reference → `README.md`
+- Full examples → [docs/EXAMPLES.md](docs/EXAMPLES.md)
+- Implementation details and Mermaid flow diagrams → [docs/INTERNAL.md](docs/INTERNAL.md)
+- External usage reference → [README.md](README.md)

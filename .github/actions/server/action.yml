@@ -16,7 +16,7 @@ inputs:
     description: 'Name of the server'
     required: false
     default: 'snow-server'
-  server-type:
+  server_type:
     description: 'Type of the server'
     required: false
     default: 'cx23'
@@ -32,25 +32,25 @@ inputs:
     description: 'Destroy the cluster'
     required: false
     default: 'false'
-  hcloud-token:
+  hcloud_token:
     description: 'Hetzner Cloud API token'
     required: false
-  ssh-public-key:
+  ssh_public_key:
     description: 'SSH public key'
     required: false
-  ssh-private-key:
+  ssh_private_key:
     description: 'SSH private key'
     required: false
-  snow-github-token:
+  snow_github_token:
     description: 'GitHub token'
     required: false
-  snow-token:
+  snow_token:
     description: 'Snow API token'
     required: false
-  env-values:
+  env_values:
     description: 'Environment variables as key=value pairs'
     required: false
-  expected-url:
+  expected_url:
     description: 'Expected URL if empty output'
     required: false
 outputs:
@@ -70,10 +70,10 @@ runs:
       shell: bash
       run: |
         sleep 1
-        echo "clone snow hetzner server cluster repo with token: ${{ inputs.snow-github-token }}"
+        echo "clone snow hetzner server cluster repo with token: ${{ inputs.snow_github_token }}"
         git config --global user.email yabin.monroy.1@gmail.com && git config --global user.name yabinboxes
-        echo ${{ inputs.snow-github-token }} | gh auth login --with-token
-        git clone https://oath2:${{ inputs.snow-github-token}}@github.com/snow-monkeys-modules/iac-terraform.git
+        echo ${{ inputs.snow_github_token }} | gh auth login --with-token
+        git clone https://oath2:${{ inputs.snow_github_token}}@github.com/snow-monkeys-modules/iac-terraform.git
         ls
         cd iac-terraform/v1/modules/dev/hetzner/server
         echo "------------ list files ------------"
@@ -81,12 +81,12 @@ runs:
         echo "---------------------"
 
 
-    # Writes env-values as a .env file inside the Terraform module directory
+    # Writes env_values as a .env file inside the Terraform module directory
     # so init.sh on the new server can read the application's environment.
     - name: Write env file
       shell: bash
       env:
-        ENV_VALUES: ${{ inputs.env-values }}
+        ENV_VALUES: ${{ inputs.env_values }}
       run: |
         printf '%s' "$ENV_VALUES" > iac-terraform/v1/modules/dev/hetzner/server/.env
 
@@ -100,12 +100,12 @@ runs:
       continue-on-error: true
       if: ${{ inputs.destroy == 'false' }}
       env:
-        TF_VAR_hcloud_token: ${{ inputs.hcloud-token }}
+        TF_VAR_hcloud_token: ${{ inputs.hcloud_token }}
         TF_VAR_name: ${{ inputs.name }}
-        TF_VAR_server_type: ${{ inputs.server-type }}
+        TF_VAR_server_type: ${{ inputs.server_type }}
         TF_VAR_image: ${{ inputs.image }}
         TF_VAR_location: ${{ inputs.location }}
-        TF_VAR_ssh_public_key: ${{ inputs.ssh-public-key }}
+        TF_VAR_ssh_public_key: ${{ inputs.ssh_public_key }}
       run: |
         echo "Create Hetzner Server"
         cd iac-terraform/v1/modules/dev/hetzner/server
@@ -118,6 +118,17 @@ runs:
         terraform output
         echo "server_ip=$(terraform output -raw server_ipv4)" >> $GITHUB_OUTPUT
 
+    - name: remove http and https from ip if is needed
+      id: remove-http-https
+      shell: bash
+      if: ${{ inputs.destroy == 'false' && steps.create-server.outcome == 'success' }}
+      env:
+        SSH_HOST: ${{ steps.create-server.outputs.server_ip }}
+      run: |
+        SSH_HOST="${SSH_HOST#https://}"
+        SSH_HOST="${SSH_HOST#http://}"
+        echo "host=$SSH_HOST" >> "$GITHUB_OUTPUT"
+
     # Writes the SSH private key and waits for the new server's SSH port to be ready.
     # Two sleeps are used: one before writing the key (cloud init delay), one before
     # scanning the host key (sshd startup delay). ssh-keyscan || true prevents failure
@@ -127,9 +138,9 @@ runs:
       continue-on-error: true
       if: ${{ inputs.destroy == 'false' && steps.create-server.outcome == 'success' }}
       env:
-        SSH_PUBLIC_KEY: ${{ inputs.ssh-public-key }}
-        SSH_PRIVATE_KEY: ${{ inputs.ssh-private-key}}
-        SSH_HOST: ${{ steps.create-server.outputs.server_ip }}
+        SSH_PUBLIC_KEY: ${{ inputs.ssh_public_key }}
+        SSH_PRIVATE_KEY: ${{ inputs.ssh_private_key}}
+        SSH_HOST: ${{ steps.remove-http-https.outputs.host }}
       run: |
         sleep 15
         mkdir -p ~/.ssh
@@ -145,10 +156,10 @@ runs:
       continue-on-error: true
       if: ${{ inputs.destroy == 'false' && steps.create-server.outcome == 'success' }}
       env:
-        SSH_PUBLIC_KEY: ${{ inputs.ssh-public-key }}
-        SSH_PRIVATE_KEY: ${{ inputs.ssh-private-key }}
-        SSH_HOST: ${{ steps.create-server.outputs.server_ip }}
-        ENV_VALUES: ${{ inputs.env-values }}
+        SSH_PUBLIC_KEY: ${{ inputs.ssh_public_key }}
+        SSH_PRIVATE_KEY: ${{ inputs.ssh_private_key }}
+        SSH_HOST: ${{ steps.remove-http-https.outputs.host }}
+        ENV_VALUES: ${{ inputs.env_values }}
       run: |
         until ssh -o StrictHostKeyChecking=no -o ConnectTimeout=5 root@$SSH_HOST "echo ready"; do
           echo "Waiting for SSH..."
@@ -165,9 +176,9 @@ runs:
       if: ${{ inputs.destroy == 'false' && steps.create-server.outcome == 'success' }}
       continue-on-error: true
       env:
-        SSH_PUBLIC_KEY: ${{ inputs.ssh-public-key }}
-        SSH_PRIVATE_KEY: ${{ inputs.ssh-private-key}}
-        SSH_HOST: ${{ steps.create-server.outputs.server_ip }}
+        SSH_PUBLIC_KEY: ${{ inputs.ssh_public_key }}
+        SSH_PRIVATE_KEY: ${{ inputs.ssh_private_key}}
+        SSH_HOST: ${{ steps.remove-http-https.outputs.host }}
       run: |
         sleep 5
         ssh root@$SSH_HOST "cd /tmp/initial-setup && bash init.sh"
