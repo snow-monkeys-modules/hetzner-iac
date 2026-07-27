@@ -76,21 +76,21 @@ on:
 
 jobs:
   deploy:
-    uses: snow-monkeys-modules/hetzner-tf/.github/workflows/main.yml@main
+    uses: snow-monkeys-modules/hetzner-iac/.github/workflows/main.yml@main
     with:
       type: server
       name: my-cluster
       server_type: cx23
       image: ubuntu-22.04
       location: hel1
-      snow-host-url: https://snow.internal
+      snow_host_url: https://snow.internal
     secrets:
-      hcloud-token: ${{ secrets.HCLOUD_TOKEN }}
-      ssh-public-key: ${{ secrets.SSH_PUBLIC_KEY }}
-      ssh-private-key: ${{ secrets.SSH_PRIVATE_KEY }}
-      snow-github-token: ${{ secrets.SNOW_GITHUB_TOKEN }}
-      snow-token: ${{ secrets.SNOW_TOKEN }}
-      env-values: ${{ secrets.ENV_VALUES }}
+      hcloud_token: ${{ secrets.HCLOUD_TOKEN }}
+      ssh_public_key: ${{ secrets.SSH_PUBLIC_KEY }}
+      ssh_private_key: ${{ secrets.SSH_PRIVATE_KEY }}
+      snow_github_token: ${{ secrets.SNOW_GITHUB_TOKEN }}
+      snow_token: ${{ secrets.SNOW_TOKEN }}
+      env_values: ${{ secrets.ENV_VALUES }}
 ```
 
 **Use the server IP in a later job:**
@@ -98,7 +98,7 @@ jobs:
 ```yaml
 jobs:
   deploy:
-    uses: snow-monkeys-modules/hetzner-tf/.github/workflows/main.yml@main
+    uses: snow-monkeys-modules/hetzner-iac/.github/workflows/main.yml@main
     with:
       type: server
       name: my-cluster
@@ -116,17 +116,17 @@ jobs:
 ```yaml
 jobs:
   destroy:
-    uses: snow-monkeys-modules/hetzner-tf/.github/workflows/main.yml@main
+    uses: snow-monkeys-modules/hetzner-iac/.github/workflows/main.yml@main
     with:
       type: server
       name: my-cluster
       destroy: true
     secrets:
-      hcloud-token: ${{ secrets.HCLOUD_TOKEN }}
-      ssh-public-key: ${{ secrets.SSH_PUBLIC_KEY }}
-      ssh-private-key: ${{ secrets.SSH_PRIVATE_KEY }}
-      snow-github-token: ${{ secrets.SNOW_GITHUB_TOKEN }}
-      snow-token: ${{ secrets.SNOW_TOKEN }}
+      hcloud_token: ${{ secrets.HCLOUD_TOKEN }}
+      ssh_public_key: ${{ secrets.SSH_PUBLIC_KEY }}
+      ssh_private_key: ${{ secrets.SSH_PRIVATE_KEY }}
+      snow_github_token: ${{ secrets.SNOW_GITHUB_TOKEN }}
+      snow_token: ${{ secrets.SNOW_TOKEN }}
 ```
 
 ---
@@ -147,18 +147,18 @@ on:
 
 jobs:
   deploy:
-    uses: snow-monkeys-modules/hetzner-tf/.github/workflows/main.yml@main
+    uses: snow-monkeys-modules/hetzner-iac/.github/workflows/main.yml@main
     with:
       type: docker-compose
       name: my-service
       host: 1.2.3.4
-      snow-host-url: https://snow.internal
+      snow_host_url: https://snow.internal
     secrets:
-      ssh-public-key: ${{ secrets.SSH_PUBLIC_KEY }}
-      ssh-private-key: ${{ secrets.SSH_PRIVATE_KEY }}
-      snow-github-token: ${{ secrets.SNOW_GITHUB_TOKEN }}
-      snow-token: ${{ secrets.SNOW_TOKEN }}
-      env-values: ${{ secrets.ENV_VALUES }}
+      ssh_public_key: ${{ secrets.SSH_PUBLIC_KEY }}
+      ssh_private_key: ${{ secrets.SSH_PRIVATE_KEY }}
+      snow_github_token: ${{ secrets.SNOW_GITHUB_TOKEN }}
+      snow_token: ${{ secrets.SNOW_TOKEN }}
+      env_values: ${{ secrets.ENV_VALUES }}
 ```
 
 **Host as a Snow service name** (resolved to IP via Snow API before deployment):
@@ -166,38 +166,38 @@ jobs:
 ```yaml
 jobs:
   deploy:
-    uses: snow-monkeys-modules/hetzner-tf/.github/workflows/main.yml@main
+    uses: snow-monkeys-modules/hetzner-iac/.github/workflows/main.yml@main
     with:
       type: docker-compose
       name: my-service
       host: my-service-name
-      snow-host-url: https://snow.internal
+      snow_host_url: https://snow.internal
     secrets:
-      ssh-public-key: ${{ secrets.SSH_PUBLIC_KEY }}
-      ssh-private-key: ${{ secrets.SSH_PRIVATE_KEY }}
-      snow-github-token: ${{ secrets.SNOW_GITHUB_TOKEN }}
-      snow-token: ${{ secrets.SNOW_TOKEN }}
-      env-values: ${{ secrets.ENV_VALUES }}
+      ssh_public_key: ${{ secrets.SSH_PUBLIC_KEY }}
+      ssh_private_key: ${{ secrets.SSH_PRIVATE_KEY }}
+      snow_github_token: ${{ secrets.SNOW_GITHUB_TOKEN }}
+      snow_token: ${{ secrets.SNOW_TOKEN }}
+      env_values: ${{ secrets.ENV_VALUES }}
 ```
 
-**With `expected-url`** — used when the host sits behind a proxy and the public URL differs from the SSH target:
+**With `expected_url`** — used when the host sits behind a proxy and the public URL differs from the SSH target:
 
 ```yaml
 jobs:
   deploy:
-    uses: snow-monkeys-modules/hetzner-tf/.github/workflows/main.yml@main
+    uses: snow-monkeys-modules/hetzner-iac/.github/workflows/main.yml@main
     with:
       type: docker-compose
       name: my-service
       host: my-service-name
-      snow-host-url: https://snow.internal
-      expected-url: my-service-name:8080   # hostname replaced with resolved host automatically
+      snow_host_url: https://snow.internal
+      expected_url: my-service-name:8080   # hostname replaced with resolved host automatically
     secrets:
-      ssh-public-key: ${{ secrets.SSH_PUBLIC_KEY }}
-      ssh-private-key: ${{ secrets.SSH_PRIVATE_KEY }}
-      snow-github-token: ${{ secrets.SNOW_GITHUB_TOKEN }}
-      snow-token: ${{ secrets.SNOW_TOKEN }}
-      env-values: ${{ secrets.ENV_VALUES }}
+      ssh_public_key: ${{ secrets.SSH_PUBLIC_KEY }}
+      ssh_private_key: ${{ secrets.SSH_PRIVATE_KEY }}
+      snow_github_token: ${{ secrets.SNOW_GITHUB_TOKEN }}
+      snow_token: ${{ secrets.SNOW_TOKEN }}
+      env_values: ${{ secrets.ENV_VALUES }}
 ```
 
 ---
@@ -218,18 +218,18 @@ on:
 
 jobs:
   deploy:
-    uses: snow-monkeys-modules/hetzner-tf/.github/workflows/main.yml@main
+    uses: snow-monkeys-modules/hetzner-iac/.github/workflows/main.yml@main
     with:
       type: docker-compose-app
       name: my-app
       host: 1.2.3.4
-      snow-host-url: https://snow.internal
+      snow_host_url: https://snow.internal
     secrets:
-      ssh-public-key: ${{ secrets.SSH_PUBLIC_KEY }}
-      ssh-private-key: ${{ secrets.SSH_PRIVATE_KEY }}
-      snow-github-token: ${{ secrets.SNOW_GITHUB_TOKEN }}
-      snow-token: ${{ secrets.SNOW_TOKEN }}
-      env-values: ${{ secrets.ENV_VALUES }}
+      ssh_public_key: ${{ secrets.SSH_PUBLIC_KEY }}
+      ssh_private_key: ${{ secrets.SSH_PRIVATE_KEY }}
+      snow_github_token: ${{ secrets.SNOW_GITHUB_TOKEN }}
+      snow_token: ${{ secrets.SNOW_TOKEN }}
+      env_values: ${{ secrets.ENV_VALUES }}
 ```
 
 **Host as a Snow service name:**
@@ -237,58 +237,58 @@ jobs:
 ```yaml
 jobs:
   deploy:
-    uses: snow-monkeys-modules/hetzner-tf/.github/workflows/main.yml@main
+    uses: snow-monkeys-modules/hetzner-iac/.github/workflows/main.yml@main
     with:
       type: docker-compose-app
       name: my-app
       host: my-app-server
-      snow-host-url: https://snow.internal
+      snow_host_url: https://snow.internal
     secrets:
-      ssh-public-key: ${{ secrets.SSH_PUBLIC_KEY }}
-      ssh-private-key: ${{ secrets.SSH_PRIVATE_KEY }}
-      snow-github-token: ${{ secrets.SNOW_GITHUB_TOKEN }}
-      snow-token: ${{ secrets.SNOW_TOKEN }}
-      env-values: ${{ secrets.ENV_VALUES }}
+      ssh_public_key: ${{ secrets.SSH_PUBLIC_KEY }}
+      ssh_private_key: ${{ secrets.SSH_PRIVATE_KEY }}
+      snow_github_token: ${{ secrets.SNOW_GITHUB_TOKEN }}
+      snow_token: ${{ secrets.SNOW_TOKEN }}
+      env_values: ${{ secrets.ENV_VALUES }}
 ```
 
-**With `expected-url` containing a hostname** (hostname is replaced with the resolved host, port is kept):
+**With `expected_url` containing a hostname** (hostname is replaced with the resolved host, port is kept):
 
 ```yaml
 jobs:
   deploy:
-    uses: snow-monkeys-modules/hetzner-tf/.github/workflows/main.yml@main
+    uses: snow-monkeys-modules/hetzner-iac/.github/workflows/main.yml@main
     with:
       type: docker-compose-app
       name: my-app
       host: my-app-server
-      snow-host-url: https://snow.internal
-      expected-url: my-app-server:3000
+      snow_host_url: https://snow.internal
+      expected_url: my-app-server:3000
     secrets:
-      ssh-public-key: ${{ secrets.SSH_PUBLIC_KEY }}
-      ssh-private-key: ${{ secrets.SSH_PRIVATE_KEY }}
-      snow-github-token: ${{ secrets.SNOW_GITHUB_TOKEN }}
-      snow-token: ${{ secrets.SNOW_TOKEN }}
-      env-values: ${{ secrets.ENV_VALUES }}
+      ssh_public_key: ${{ secrets.SSH_PUBLIC_KEY }}
+      ssh_private_key: ${{ secrets.SSH_PRIVATE_KEY }}
+      snow_github_token: ${{ secrets.SNOW_GITHUB_TOKEN }}
+      snow_token: ${{ secrets.SNOW_TOKEN }}
+      env_values: ${{ secrets.ENV_VALUES }}
 ```
 
-**With `expected-url` containing an IP** (left unchanged — no substitution):
+**With `expected_url` containing an IP** (left unchanged — no substitution):
 
 ```yaml
 jobs:
   deploy:
-    uses: snow-monkeys-modules/hetzner-tf/.github/workflows/main.yml@main
+    uses: snow-monkeys-modules/hetzner-iac/.github/workflows/main.yml@main
     with:
       type: docker-compose-app
       name: my-app
       host: 1.2.3.4
-      snow-host-url: https://snow.internal
-      expected-url: 1.2.3.4:3000
+      snow_host_url: https://snow.internal
+      expected_url: 1.2.3.4:3000
     secrets:
-      ssh-public-key: ${{ secrets.SSH_PUBLIC_KEY }}
-      ssh-private-key: ${{ secrets.SSH_PRIVATE_KEY }}
-      snow-github-token: ${{ secrets.SNOW_GITHUB_TOKEN }}
-      snow-token: ${{ secrets.SNOW_TOKEN }}
-      env-values: ${{ secrets.ENV_VALUES }}
+      ssh_public_key: ${{ secrets.SSH_PUBLIC_KEY }}
+      ssh_private_key: ${{ secrets.SSH_PRIVATE_KEY }}
+      snow_github_token: ${{ secrets.SNOW_GITHUB_TOKEN }}
+      snow_token: ${{ secrets.SNOW_TOKEN }}
+      env_values: ${{ secrets.ENV_VALUES }}
 ```
 
 **Using the container name output in a later job:**
@@ -296,12 +296,12 @@ jobs:
 ```yaml
 jobs:
   deploy:
-    uses: snow-monkeys-modules/hetzner-tf/.github/workflows/main.yml@main
+    uses: snow-monkeys-modules/hetzner-iac/.github/workflows/main.yml@main
     with:
       type: docker-compose-app
       name: my-app
       host: my-app-server
-      snow-host-url: https://snow.internal
+      snow_host_url: https://snow.internal
     secrets: ...
 
   post-deploy:
@@ -310,14 +310,14 @@ jobs:
     steps:
       - run: |
           echo "Host address: ${{ needs.deploy.outputs.address }}"
-          echo "Running container: ${{ needs.deploy.outputs.container-name }}"
+          echo "Running container: ${{ needs.deploy.outputs.container_name }}"
 ```
 
 ---
 
-## `env-values` format
+## `env_values` format
 
-All three types accept `env-values` as a secret. Pass it as newline-separated `KEY=VALUE` pairs:
+All three types accept `env_values` as a secret. Pass it as newline-separated `KEY=VALUE` pairs:
 
 ```
 DATABASE_URL=postgres://user:pass@host:5432/db

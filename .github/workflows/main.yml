@@ -71,18 +71,18 @@ on:
     outputs:
       server_ip:
         description: 'Server IP address from Hetner'
-        value: ${{ jobs.implement-hetzner-types.outputs.server_ip }}
+        value: ${{ jobs.implement_hetzner_types.outputs.server_ip }}
       address:
         description: 'Host address from docker-compose or docker-compose-app deployment'
-        value: ${{ jobs.implement-hetzner-types.outputs.address }}
+        value: ${{ jobs.implement_hetzner_types.outputs.address }}
       container_name:
         description: 'Container name returned by init.sh on the remote host'
-        value: ${{ jobs.implement-hetzner-types.outputs.container_name }}
+        value: ${{ jobs.implement_hetzner_types.outputs.container_name }}
 
 
 jobs:
 
-  implement-hetzner-types:
+  implement_hetzner_types:
     runs-on: ubuntu-22.04
     outputs:
       server_ip: ${{ steps.server_ip.outputs.server_ip }}
@@ -98,9 +98,9 @@ jobs:
       #   1. inputs.host is empty       → step is skipped; downstream steps receive an empty host
       #   2. inputs.host is an IP       → used directly, no API call needed
       #   3. inputs.host is a name      → Snow API resolves the name to a real host/IP
-      # Output: steps.get-resource-name.outputs.response
+      # Output: steps.get_resource_name.outputs.response
       - name: Get resource name
-        id: get-resource-name
+        id: get_resource_name
         if: ${{ (inputs.type == 'docker-compose' || inputs.type == 'docker-compose-app') && inputs.host != '' }}
         env:
           HOST: ${{ inputs.host }}
@@ -128,17 +128,17 @@ jobs:
       # Normalises inputs.expected_url so the host portion always reflects the resolved target.
       # Two cases:
       #   1. HOST_PART is an IP   → expected_url is left unchanged
-      #   2. HOST_PART is a name  → replaced with the resolved host from get-resource-name
+      #   2. HOST_PART is a name  → replaced with the resolved host from get_resource_name
       #                             (falls back to inputs.host if that step was skipped)
       # Skipped entirely when inputs.expected_url is empty.
-      # Output: steps.assign-host-to-expected-url.outputs.expected_url
-      - name: Assign host value to expected-url
-        id: assign-host-to-expected-url
+      # Output: steps.assign_host_to_expected_url.outputs.expected_url
+      - name: Assign host value to expected_url
+        id: assign_host_to_expected_url
         if: ${{ inputs.expected_url != '' }}
         env:
           EXPECTED_URL: ${{ inputs.expected_url }}
           HOST: ${{ inputs.host }}
-          RESOLVED_HOST: ${{ steps.get-resource-name.outputs.response }}
+          RESOLVED_HOST: ${{ steps.get_resource_name.outputs.response }}
         shell: bash
         run: |
           HOST_PART=$(echo "$EXPECTED_URL" | cut -d':' -f1)
@@ -188,13 +188,13 @@ jobs:
           provider: ${{ inputs.provider }}
           type: ${{ inputs.type }}
           name: ${{ inputs.name }}
-          host: ${{ steps.get-resource-name.outputs.response || inputs.host }}
+          host: ${{ steps.get_resource_name.outputs.response || inputs.host }}
           ssh_public_key: ${{ secrets.ssh_public_key }}
           ssh_private_key: ${{ secrets.ssh_private_key }}
           snow_github_token: ${{ secrets.snow_github_token }}
           snow_token: ${{ secrets.snow_token }}
           env_values: ${{ secrets.env_values }}
-          expected_url: ${{ steps.assign-host-to-expected-url.outputs.expected_url || inputs.expected_url }}
+          expected_url: ${{ steps.assign_host_to_expected_url.outputs.expected_url || inputs.expected_url }}
 
       - name: Use output
         if: ${{ inputs.type == 'docker-compose' }}
@@ -209,78 +209,78 @@ jobs:
           provider: ${{ inputs.provider }}
           type: ${{ inputs.type }}
           name: ${{ inputs.name }}
-          host: ${{ steps.get-resource-name.outputs.response || inputs.host }}
+          host: ${{ steps.get_resource_name.outputs.response || inputs.host }}
           ssh_public_key: ${{ secrets.ssh_public_key }}
           ssh_private_key: ${{ secrets.ssh_private_key }}
           snow_github_token: ${{ secrets.snow_github_token }}
           snow_token: ${{ secrets.snow_token }}
           env_values: ${{ secrets.env_values }}
-          expected_url: ${{ steps.assign-host-to-expected-url.outputs.expected_url || inputs.expected_url }}
+          expected_url: ${{ steps.assign_host_to_expected_url.outputs.expected_url || inputs.expected_url }}
 
       - name: Use output
         if: ${{ inputs.type == 'docker-compose-app' }}
         run: echo "ip ${{ steps.docker_compose_app.outputs.address }}"
 
   # Reports a CLUSTER resource to Snow after a server is provisioned.
-  snow-notify-server:
+  snow_notify_server:
     uses: snow-monkeys-modules/snow-iac/.github/workflows/main.yml@main
     if: ${{ inputs.type == 'server' }}
-    needs: implement-hetzner-types
+    needs: implement_hetzner_types
     with:
-      workflow-type: notify
-      snow-host-url: ${{ inputs.snow_host_url }}
-      actor-id: ${{ github.actor_id }}
-      actor: ${{ github.actor }}
-      git-type: ${{ inputs.git_type }}
+      workflow_type: notify
+      snow_host_url: ${{ inputs.snow_host_url }}
+      actor_id: ${{ github.actor_id }}
+      actor_name: ${{ github.actor }}
+      git_type: ${{ inputs.git_type }}
       provider: ${{ inputs.provider }}
       name: ${{ inputs.name }}
       type: CLUSTER
-      url: ${{ needs.implement-hetzner-types.outputs.server_ip }}
+      url: ${{ needs.implement_hetzner_types.outputs.server_ip }}
 
   # Reports a SERVICE resource to Snow after a docker-compose deployment.
   # Uses the address output when available; falls back to expected_url.
-  snow-notify-service:
+  snow_notify_service:
     uses: snow-monkeys-modules/snow-iac/.github/workflows/main.yml@main
     if: ${{ inputs.type == 'docker-compose' }}
-    needs: implement-hetzner-types
+    needs: implement_hetzner_types
     with:
-      workflow-type: notify
-      snow-host-url: ${{ inputs.snow_host_url }}
-      actor-id: ${{ github.actor_id }}
-      actor: ${{ github.actor }}
-      git-type: ${{ inputs.git_type }}
+      workflow_type: notify
+      snow_host_url: ${{ inputs.snow_host_url }}
+      actor_id: ${{ github.actor_id }}
+      actor_name: ${{ github.actor }}
+      git_type: ${{ inputs.git_type }}
       provider: ${{ inputs.provider }}
       name: ${{ inputs.name }}
       type: SERVICE
-      url: ${{ needs.implement-hetzner-types.outputs.address != '' && needs.implement-hetzner-types.outputs.address || inputs.expected_url  }}
-      image: ${{ needs.implement-hetzner-types.outputs.container_name }}
+      url: ${{ needs.implement_hetzner_types.outputs.address != '' && needs.implement_hetzner_types.outputs.address || inputs.expected_url  }}
+      image: ${{ needs.implement_hetzner_types.outputs.container_name }}
 
   # Reports an APPLICATION resource to Snow after a docker-compose-app deployment.
   # Uses the address output when available; falls back to expected_url.
-  snow-notify-application:
+  snow_notify_application:
     uses: snow-monkeys-modules/snow-iac/.github/workflows/main.yml@main
     if: ${{ inputs.type == 'docker-compose-app' }}
-    needs: implement-hetzner-types
+    needs: implement_hetzner_types
     with:
-      workflow-type: notify
-      snow-host-url: ${{ inputs.snow_host_url }}
+      workflow_type: notify
+      snow_host_url: ${{ inputs.snow_host_url }}
       name: ${{ inputs.name }}
-      actor-id: ${{ github.actor_id }}
-      actor: ${{ github.actor }}
-      git-type: ${{ inputs.git_type }}
+      actor_id: ${{ github.actor_id }}
+      actor_name: ${{ github.actor }}
+      git_type: ${{ inputs.git_type }}
       type: APPLICATION
-      url: ${{ needs.implement-hetzner-types.outputs.address != '' && needs.implement-hetzner-types.outputs.address || inputs.expected_url}}
-      image: ${{ needs.implement-hetzner-types.outputs.container_name }}
+      url: ${{ needs.implement_hetzner_types.outputs.address != '' && needs.implement_hetzner_types.outputs.address || inputs.expected_url}}
+      image: ${{ needs.implement_hetzner_types.outputs.container_name }}
 
-  snow-livenessprobe-application:
+  snow_livenessprobe_application:
     uses: snow-monkeys-modules/snow-iac/.github/workflows/main.yml@main
     if: ${{ inputs.type == 'docker-compose-app' && inputs.health_url != '' }}
-    needs: snow-notify-application
+    needs: snow_notify_application
     with:
-      workflow-type: health
-      snow-host-url: ${{ inputs.snow_host_url }}
-      actor-id: ${{ github.actor_id }}
-      actor: ${{ github.actor }}
-      git-type: ${{ inputs.git_type }}
+      workflow_type: health
+      snow_host_url: ${{ inputs.snow_host_url }}
+      actor_id: ${{ github.actor_id }}
+      actor_name: ${{ github.actor }}
+      git_type: ${{ inputs.git_type }}
       name: ${{ inputs.name }}
-      health-url: ${{ inputs.health_url }}
+      health_url: ${{ inputs.health_url }}

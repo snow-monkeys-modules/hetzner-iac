@@ -30,7 +30,7 @@ README.md                           # External usage docs
 |---|---|---|
 | Workflow inputs, outputs, secrets | snake_case | `server_type`, `server_ip`, `git_type`, `snow_host_url` |
 | Snow API query params and JSON bodies | camelCase | `snowName`, `actorId`, `gitType`, `healthCheckUrl` |
-| `snow-iac` workflow inputs (external) | kebab-case | `snow-host-url`, `git-type`, `health-url` — map from snake_case in `main.yml` |
+| `snow-iac` workflow inputs (external) | snake_case | `workflow_type`, `snow_host_url`, `actor_name` — same as this repo |
 | Terraform env vars | snake_case (external) | `TF_VAR_server_type`, `server_ipv4` |
 
 Do not rename Terraform or SSH path conventions.
@@ -53,13 +53,13 @@ After deploy, `main.yml` calls `snow-monkeys-modules/snow-iac` to notify Snow (`
 
 - **Never use `docker system prune -af --volumes`** — `-a` removes tagged images needed by running services; `--volumes` destroys persistent data. Use `docker system prune -f` only.
 - **Never interpolate `${{ inputs.* }}` or `${{ secrets.* }}` inline inside `run:` blocks** — always move them into `env:` vars at the step level to prevent expression injection.
-- **`host` resolution lives in `get-resource-name`** — empty → skip, IP → pass through, name → Snow API (`snowName`, `actorId` from `github.actor_id`, `gitType` query params). Do not duplicate elsewhere.
-- **`actor` and `actor-id` for Snow notify/liveness** come from `github.actor` and `github.actor_id`; do not add caller inputs for them.
-- **Bare IP `snow_host_url` values** get `https://` prepended in `get-resource-name` before the API call.
-- **`http://` / `https://` prefixes on `host`** are stripped in composite actions (`remove-http-https` step) before SSH.
-- **`expected_url` resolution lives in `assign-host-to-expected-url`** — IP host part → unchanged, name host part → replace with resolved host, keep port.
-- Each deployment type runs in a single job (`implement-hetzner-types`). Only one action step runs per call — the `||` on job outputs is intentional.
-- **When calling `snow-iac`**, translate snake_case inputs to that repo's kebab-case inputs (e.g. `inputs.snow_host_url` → `snow-host-url`).
+- **`host` resolution lives in `get_resource_name`** — empty → skip, IP → pass through, name → Snow API (`snowName`, `actorId` from `github.actor_id`, `gitType` query params). Do not duplicate elsewhere.
+- **`actor_name` and `actor_id` for Snow notify/liveness** come from `github.actor` and `github.actor_id`; do not add caller inputs for them.
+- **Bare IP `snow_host_url` values** get `https://` prepended in `get_resource_name` before the API call.
+- **`http://` / `https://` prefixes on `host`** are stripped in composite actions (`remove_http_https` step) before SSH.
+- **`expected_url` resolution lives in `assign_host_to_expected_url`** — IP host part → unchanged, name host part → replace with resolved host, keep port.
+- Each deployment type runs in a single job (`implement_hetzner_types`). Only one action step runs per call — the `||` on job outputs is intentional.
+- **When calling `snow-iac`**, use snake_case inputs matching that repo (`workflow_type`, `snow_host_url`, `actor_name`, etc.).
 
 ---
 

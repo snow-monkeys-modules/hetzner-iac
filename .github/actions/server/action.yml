@@ -56,7 +56,7 @@ inputs:
 outputs:
   server_ip:
     description: 'Server IP address from Hetner'
-    value: ${{ steps.create-server.outputs.server_ip }}
+    value: ${{ steps.create_server.outputs.server_ip }}
 
 
 runs:
@@ -96,7 +96,7 @@ runs:
     # Output: server_ip extracted from terraform output -raw server_ipv4.
     - name: Create Hetzner Server
       shell: bash
-      id: create-server
+      id: create_server
       continue-on-error: true
       if: ${{ inputs.destroy == 'false' }}
       env:
@@ -119,11 +119,11 @@ runs:
         echo "server_ip=$(terraform output -raw server_ipv4)" >> $GITHUB_OUTPUT
 
     - name: remove http and https from ip if is needed
-      id: remove-http-https
+      id: remove_http_https
       shell: bash
-      if: ${{ inputs.destroy == 'false' && steps.create-server.outcome == 'success' }}
+      if: ${{ inputs.destroy == 'false' && steps.create_server.outcome == 'success' }}
       env:
-        SSH_HOST: ${{ steps.create-server.outputs.server_ip }}
+        SSH_HOST: ${{ steps.create_server.outputs.server_ip }}
       run: |
         SSH_HOST="${SSH_HOST#https://}"
         SSH_HOST="${SSH_HOST#http://}"
@@ -136,11 +136,11 @@ runs:
     - name: Setup SSH
       shell: bash
       continue-on-error: true
-      if: ${{ inputs.destroy == 'false' && steps.create-server.outcome == 'success' }}
+      if: ${{ inputs.destroy == 'false' && steps.create_server.outcome == 'success' }}
       env:
         SSH_PUBLIC_KEY: ${{ inputs.ssh_public_key }}
         SSH_PRIVATE_KEY: ${{ inputs.ssh_private_key}}
-        SSH_HOST: ${{ steps.remove-http-https.outputs.host }}
+        SSH_HOST: ${{ steps.remove_http_https.outputs.host }}
       run: |
         sleep 15
         mkdir -p ~/.ssh
@@ -154,11 +154,11 @@ runs:
     - name: Create remote directory
       shell: bash
       continue-on-error: true
-      if: ${{ inputs.destroy == 'false' && steps.create-server.outcome == 'success' }}
+      if: ${{ inputs.destroy == 'false' && steps.create_server.outcome == 'success' }}
       env:
         SSH_PUBLIC_KEY: ${{ inputs.ssh_public_key }}
         SSH_PRIVATE_KEY: ${{ inputs.ssh_private_key }}
-        SSH_HOST: ${{ steps.remove-http-https.outputs.host }}
+        SSH_HOST: ${{ steps.remove_http_https.outputs.host }}
         ENV_VALUES: ${{ inputs.env_values }}
       run: |
         until ssh -o StrictHostKeyChecking=no -o ConnectTimeout=5 root@$SSH_HOST "echo ready"; do
@@ -173,12 +173,12 @@ runs:
     # The extra sleep gives init.sh time to complete before the job reports success.
     - name: Make scripts be executable
       shell: bash
-      if: ${{ inputs.destroy == 'false' && steps.create-server.outcome == 'success' }}
+      if: ${{ inputs.destroy == 'false' && steps.create_server.outcome == 'success' }}
       continue-on-error: true
       env:
         SSH_PUBLIC_KEY: ${{ inputs.ssh_public_key }}
         SSH_PRIVATE_KEY: ${{ inputs.ssh_private_key}}
-        SSH_HOST: ${{ steps.remove-http-https.outputs.host }}
+        SSH_HOST: ${{ steps.remove_http_https.outputs.host }}
       run: |
         sleep 5
         ssh root@$SSH_HOST "cd /tmp/initial-setup && bash init.sh"

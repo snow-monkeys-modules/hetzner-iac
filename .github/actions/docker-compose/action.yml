@@ -45,10 +45,10 @@ inputs:
 outputs:
   address:
     description: 'Server IP address from Hetner'
-    value: ${{ steps.make-scripts.outputs.address }}
+    value: ${{ steps.make_scripts.outputs.address }}
   container_name:
     description: 'Container name returned by init.sh'
-    value: ${{ steps.make-scripts.outputs.container_name }}
+    value: ${{ steps.make_scripts.outputs.container_name }}
 
 runs:
   using: "composite"
@@ -56,7 +56,7 @@ runs:
     - uses: actions/checkout@v4
 
     - name: remove http and https from ip if is needed
-      id: remove-http-https
+      id: remove_http_https
       shell: bash
       env:
         SSH_HOST: ${{ inputs.host }}
@@ -72,7 +72,7 @@ runs:
       env:
         SSH_PUBLIC_KEY: ${{ inputs.ssh_public_key }}
         SSH_PRIVATE_KEY: ${{ inputs.ssh_private_key}}
-        SSH_HOST: ${{ steps.remove-http-https.outputs.host }}
+        SSH_HOST: ${{ steps.remove_http_https.outputs.host }}
       run: |
         mkdir -p ~/.ssh
         echo "$SSH_PRIVATE_KEY" > ~/.ssh/id_ed25519
@@ -87,7 +87,7 @@ runs:
       env:
         SSH_PUBLIC_KEY: ${{ inputs.ssh_public_key }}
         SSH_PRIVATE_KEY: ${{ inputs.ssh_private_key }}
-        SSH_HOST: ${{ steps.remove-http-https.outputs.host }}
+        SSH_HOST: ${{ steps.remove_http_https.outputs.host }}
         ENV_VALUES: ${{ inputs.env_values }}
       run: |
         ssh root@$SSH_HOST "mkdir -p /tmp/deployment-script"
@@ -98,12 +98,12 @@ runs:
     # ADDRESS prefers the SSH host; falls back to expected_url for hosts that sit
     # behind a load balancer or proxy and do not expose their own IP directly.
     - name: Make scripts be executable
-      id: make-scripts
+      id: make_scripts
       shell: bash
       env:
         SSH_PUBLIC_KEY: ${{ inputs.ssh_public_key }}
         SSH_PRIVATE_KEY: ${{ inputs.ssh_private_key}}
-        SSH_HOST: ${{ steps.remove-http-https.outputs.host }}
+        SSH_HOST: ${{ steps.remove_http_https.outputs.host }}
         EXPECTED_URL: ${{ inputs.expected_url }}
       run: |
         CONTAINER_NAME=$(ssh root@$SSH_HOST "cd /tmp/deployment-script && bash init.sh")
