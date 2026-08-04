@@ -149,7 +149,7 @@ jobs:
   deploy:
     uses: snow-monkeys-modules/hetzner-iac/.github/workflows/main.yml@main
     with:
-      type: docker-compose
+      type: docker_compose
       name: my-service
       host: 1.2.3.4
       snow_host_url: https://snow.internal
@@ -168,7 +168,7 @@ jobs:
   deploy:
     uses: snow-monkeys-modules/hetzner-iac/.github/workflows/main.yml@main
     with:
-      type: docker-compose
+      type: docker_compose
       name: my-service
       host: my-service-name
       snow_host_url: https://snow.internal
@@ -187,7 +187,7 @@ jobs:
   deploy:
     uses: snow-monkeys-modules/hetzner-iac/.github/workflows/main.yml@main
     with:
-      type: docker-compose
+      type: docker_compose
       name: my-service
       host: my-service-name
       snow_host_url: https://snow.internal
@@ -204,7 +204,7 @@ jobs:
 
 ## Docker Compose — application
 
-Same as `docker-compose` but also cleans Docker space and rotates logs on the remote host before deploying. Use this type for long-running application servers.
+Same as `docker_compose` but also cleans Docker space and rotates logs on the remote host before deploying. Use this type for long-running application servers.
 
 **Host as a direct IP:**
 
@@ -220,7 +220,7 @@ jobs:
   deploy:
     uses: snow-monkeys-modules/hetzner-iac/.github/workflows/main.yml@main
     with:
-      type: docker-compose-app
+      type: docker_compose_app
       name: my-app
       host: 1.2.3.4
       snow_host_url: https://snow.internal
@@ -239,7 +239,7 @@ jobs:
   deploy:
     uses: snow-monkeys-modules/hetzner-iac/.github/workflows/main.yml@main
     with:
-      type: docker-compose-app
+      type: docker_compose_app
       name: my-app
       host: my-app-server
       snow_host_url: https://snow.internal
@@ -258,7 +258,7 @@ jobs:
   deploy:
     uses: snow-monkeys-modules/hetzner-iac/.github/workflows/main.yml@main
     with:
-      type: docker-compose-app
+      type: docker_compose_app
       name: my-app
       host: my-app-server
       snow_host_url: https://snow.internal
@@ -278,7 +278,7 @@ jobs:
   deploy:
     uses: snow-monkeys-modules/hetzner-iac/.github/workflows/main.yml@main
     with:
-      type: docker-compose-app
+      type: docker_compose_app
       name: my-app
       host: 1.2.3.4
       snow_host_url: https://snow.internal
@@ -298,7 +298,7 @@ jobs:
   deploy:
     uses: snow-monkeys-modules/hetzner-iac/.github/workflows/main.yml@main
     with:
-      type: docker-compose-app
+      type: docker_compose_app
       name: my-app
       host: my-app-server
       snow_host_url: https://snow.internal

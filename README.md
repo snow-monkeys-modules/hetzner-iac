@@ -14,7 +14,7 @@ This module covers the three stages of a typical deployment:
 2. **Deploy a service** — deploys a database, message broker, or other backing service via Docker Compose
 3. **Deploy an application** — deploys an application via Docker Compose, with automatic Docker space cleanup and log rotation
 
-After deployment, the workflow notifies the Snow platform (`CLUSTER`, `SERVICE`, or `APPLICATION`). For `docker-compose-app`, an optional health check is queued when `health_url` is set.
+After deployment, the workflow notifies the Snow platform (`CLUSTER`, `SERVICE`, or `APPLICATION`). For `docker_compose_app`, an optional health check is queued when `health_url` is set.
 
 ---
 
@@ -25,7 +25,7 @@ jobs:
   deploy:
     uses: snow-monkeys-modules/hetzner-iac/.github/workflows/main.yml@main
     with:
-      type: docker-compose-app
+      type: docker_compose_app
       name: my-snow-service-name
       host: my-snow-server-name
       snow_host_url: https://snow.internal
@@ -38,7 +38,7 @@ jobs:
       env_values: ${{ secrets.ENV_VALUES }}
 ```
 
-For server provisioning, also pass `server_type`, `image`, `location`, and the `hcloud_token` secret. Optional on `docker-compose-app`: `health_url`, `expected_url`.
+For server provisioning, also pass `server_type`, `image`, `location`, and the `hcloud_token` secret. Optional on `docker_compose_app`: `health_url`, `expected_url`.
 
 See [docs/EXAMPLES.md](docs/EXAMPLES.md) for full examples of all three deployment types.
 
@@ -60,8 +60,8 @@ See [docs/EXAMPLES.md](docs/EXAMPLES.md) for full examples of all three deployme
 | `type` | What it does |
 |---|---|
 | `server` | Provisions a new Hetzner Cloud server via Terraform |
-| `docker-compose` | Deploys a Docker Compose service to an existing host |
-| `docker-compose-app` | Deploys a Docker Compose application to an existing host (includes Docker cleanup and log rotation) |
+| `docker_compose` | Deploys a Docker Compose service to an existing host |
+| `docker_compose_app` | Deploys a Docker Compose application to an existing host (includes Docker cleanup and log rotation) |
 
 ---
 
@@ -69,7 +69,7 @@ See [docs/EXAMPLES.md](docs/EXAMPLES.md) for full examples of all three deployme
 
 | Input | Required | Default | Description |
 |---|---|---|---|
-| `type` | No | `server` | Deployment type: `server`, `docker-compose`, or `docker-compose-app` |
+| `type` | No | `server` | Deployment type: `server`, `docker_compose`, or `docker_compose_app` |
 | `name` | No | `snow-server` | Resource name used for identification in Snow |
 | `host` | No | `snow-server` | Target host — IP, hostname, or Snow service name (not used for `type: server`) |
 | `snow_host_url` | No | `''` | Base URL of the Snow API (e.g. `https://snow.internal`); bare IPs get `https://` prepended |
@@ -81,11 +81,11 @@ See [docs/EXAMPLES.md](docs/EXAMPLES.md) for full examples of all three deployme
 | `destroy` | No | `false` | Set to `true` to destroy the server instead of creating it |
 | `environment` | No | `''` | GitHub environment name |
 | `expected_url` | No | `''` | URL reported to Snow; hostname portion is replaced with the resolved host automatically |
-| `health_url` | No | `''` | Health check URL; when set on `docker-compose-app`, queues a liveness probe in Snow after deploy |
+| `health_url` | No | `''` | Health check URL; when set on `docker_compose_app`, queues a liveness probe in Snow after deploy |
 
 ### `host` resolution
 
-Runs for `docker-compose` and `docker-compose-app` when `host` is not empty:
+Runs for `docker_compose` and `docker_compose_app` when `host` is not empty:
 
 - **Empty** — step is skipped; the raw value is passed through
 - **IP address** (`1.2.3.4`) — used directly, no API call
@@ -125,7 +125,7 @@ PORT=3000
 | Output | Description |
 |---|---|
 | `server_ip` | Public IP of the provisioned server (`type: server` only) |
-| `address` | Resolved host address from `docker-compose` or `docker-compose-app` deployment |
+| `address` | Resolved host address from `docker_compose` or `docker_compose_app` deployment |
 | `container_name` | Container name returned by `init.sh` on the remote host |
 
 ---
@@ -169,7 +169,7 @@ PORT=3000
 
 ## Caller repository requirements
 
-For `docker-compose` and `docker-compose-app` types, the calling repository must have an `infra/` directory at its root containing at minimum:
+For `docker_compose` and `docker_compose_app` types, the calling repository must have an `infra/` directory at its root containing at minimum:
 
 - `init.sh` — executed on the remote host to start the application; must print the container name to stdout
 

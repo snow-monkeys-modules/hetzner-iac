@@ -42,10 +42,10 @@ Do not rename Terraform or SSH path conventions.
 | `type` | Action used | What it does |
 |---|---|---|
 | `server` | `actions/server` | Provisions a Hetzner VM via Terraform |
-| `docker-compose` | `actions/docker-compose` | Deploys a Docker Compose service to an existing host |
-| `docker-compose-app` | `actions/docker-compose-app` | Same as above + Docker cleanup and log rotation |
+| `docker_compose` | `actions/docker-compose` | Deploys a Docker Compose service to an existing host |
+| `docker_compose_app` | `actions/docker-compose-app` | Same as above + Docker cleanup and log rotation |
 
-After deploy, `main.yml` calls `snow-monkeys-modules/snow-iac` to notify Snow (`CLUSTER` / `SERVICE` / `APPLICATION`). When `health_url` is set on `docker-compose-app`, a liveness probe job runs after notify.
+After deploy, `main.yml` calls `snow-monkeys-modules/snow-iac` to notify Snow (`CLUSTER` / `SERVICE` / `APPLICATION`). When `health_url` is set on `docker_compose_app`, a liveness probe job runs after notify.
 
 ---
 
@@ -70,8 +70,8 @@ Callers receive these outputs from `main.yml`:
 | Output | Set when |
 |---|---|
 | `server_ip` | `type: server` |
-| `address` | `type: docker-compose` or `docker-compose-app` |
-| `container_name` | `type: docker-compose` or `docker-compose-app` |
+| `address` | `type: docker_compose` or `docker_compose_app` |
+| `container_name` | `type: docker_compose` or `docker_compose_app` |
 
 ---
 
@@ -82,7 +82,7 @@ jobs:
   deploy:
     uses: snow-monkeys-modules/hetzner-iac/.github/workflows/main.yml@main
     with:
-      type: docker-compose-app       # server | docker-compose | docker-compose-app
+      type: docker_compose_app       # server | docker_compose | docker_compose_app
       name: my-service               # Snow resource name
       host: my-server                # IP, hostname, or Snow service name
       snow_host_url: https://snow.internal
@@ -107,7 +107,7 @@ For server provisioning also pass:
       hcloud_token: ${{ secrets.HCLOUD_TOKEN }}
 ```
 
-Optional on `docker-compose-app`:
+Optional on `docker_compose_app`:
 
 ```yaml
       health_url: https://my-app/health
@@ -118,7 +118,7 @@ Optional on `docker-compose-app`:
 
 ## Caller repo requirements
 
-For `docker-compose` and `docker-compose-app`, the calling repository must have:
+For `docker_compose` and `docker_compose_app`, the calling repository must have:
 
 ```
 infra/

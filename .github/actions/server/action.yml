@@ -3,7 +3,6 @@ description: Server with Terraform
 author: Yabin Monroy
 
 inputs:
-
   provider:
     description: 'Cloud provider to use'
     required: false
