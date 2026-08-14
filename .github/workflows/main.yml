@@ -6,7 +6,7 @@ on:
       snow_host_url:
         required: false
         type: string
-        default: ''
+        default: 'https://api.snow-monkeys.com'
       provider:
         required: false
         type: string

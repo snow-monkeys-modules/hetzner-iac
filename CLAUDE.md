@@ -33,6 +33,8 @@ README.md                           # External usage docs
 | `snow-iac` workflow inputs (external) | snake_case | `workflow_type`, `snow_host_url`, `actor_name` — same as this repo |
 | Terraform env vars | snake_case (external) | `TF_VAR_server_type`, `server_ipv4` |
 
+Full reference → [docs/NAMING.md](docs/NAMING.md)
+
 Do not rename Terraform or SSH path conventions.
 
 ---
@@ -132,5 +134,6 @@ infra/
 ## Documentation
 
 - Full examples → [docs/EXAMPLES.md](docs/EXAMPLES.md)
+- Naming conventions → [docs/NAMING.md](docs/NAMING.md)
 - Implementation details and Mermaid flow diagrams → [docs/INTERNAL.md](docs/INTERNAL.md)
 - External usage reference → [README.md](README.md)

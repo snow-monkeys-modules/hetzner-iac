@@ -51,6 +51,8 @@ See [docs/EXAMPLES.md](docs/EXAMPLES.md) for full examples of all three deployme
 | Workflow inputs, outputs, secrets | snake_case (`server_type`, `server_ip`, `git_type`) |
 | Snow API query params and JSON bodies | camelCase (`snowName`, `actorId`, `gitType`) |
 
+Full reference → [docs/NAMING.md](docs/NAMING.md)
+
 `actor` and `actorId` for Snow are taken from `github.actor` and `github.actor_id` automatically.
 
 ---
