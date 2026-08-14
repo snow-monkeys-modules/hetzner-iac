@@ -119,7 +119,7 @@ jobs:
             # name → call Snow API to resolve the real host
             RESPONSE=$(curl -s -X GET \
               -H "Content-Type: application/json" \
-              "$SNOW_HOST_URL:8080/connectors/get-snow-url?snowName=$HOST&actorId=$ACTOR_ID&gitType=$GIT_TYPE")
+              "$SNOW_HOST_URL/connectors/get-snow-url?snowName=$HOST&actorId=$ACTOR_ID&gitType=$GIT_TYPE")
             echo "$RESPONSE"
             NAME=$(echo "$RESPONSE" | jq -r '.url')
             echo "response=$NAME" >> "$GITHUB_OUTPUT"
