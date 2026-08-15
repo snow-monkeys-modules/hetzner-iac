@@ -236,6 +236,7 @@ jobs:
       git_type: ${{ inputs.git_type }}
       provider: ${{ inputs.provider }}
       name: ${{ inputs.name }}
+      snow_token: ${{ secrets.snow_token }}
       type: CLUSTER
       url: ${{ needs.implement_hetzner_types.outputs.server_ip }}
 
@@ -253,6 +254,7 @@ jobs:
       git_type: ${{ inputs.git_type }}
       provider: ${{ inputs.provider }}
       name: ${{ inputs.name }}
+      snow_token: ${{ secrets.snow_token }}
       type: SERVICE
       url: ${{ needs.implement_hetzner_types.outputs.address != '' && needs.implement_hetzner_types.outputs.address || inputs.expected_url  }}
       image: ${{ needs.implement_hetzner_types.outputs.container_name }}
@@ -270,6 +272,7 @@ jobs:
       actor_id: ${{ github.actor_id }}
       actor_name: ${{ github.actor }}
       git_type: ${{ inputs.git_type }}
+      snow_token: ${{ secrets.snow_token }}
       type: APPLICATION
       url: ${{ needs.implement_hetzner_types.outputs.address != '' && needs.implement_hetzner_types.outputs.address || inputs.expected_url}}
       image: ${{ needs.implement_hetzner_types.outputs.container_name }}
