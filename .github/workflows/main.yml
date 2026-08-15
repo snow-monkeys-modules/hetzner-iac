@@ -236,9 +236,10 @@ jobs:
       git_type: ${{ inputs.git_type }}
       provider: ${{ inputs.provider }}
       name: ${{ inputs.name }}
-      snow_token: ${{ secrets.snow_token }}
       type: CLUSTER
       url: ${{ needs.implement_hetzner_types.outputs.server_ip }}
+    secrets:
+      snow_token: ${{ secrets.snow_token }}
 
   # Reports a SERVICE resource to Snow after a docker_compose deployment.
   # Uses the address output when available; falls back to expected_url.
@@ -254,10 +255,11 @@ jobs:
       git_type: ${{ inputs.git_type }}
       provider: ${{ inputs.provider }}
       name: ${{ inputs.name }}
-      snow_token: ${{ secrets.snow_token }}
       type: SERVICE
       url: ${{ needs.implement_hetzner_types.outputs.address != '' && needs.implement_hetzner_types.outputs.address || inputs.expected_url  }}
       image: ${{ needs.implement_hetzner_types.outputs.container_name }}
+    secrets:
+      snow_token: ${{ secrets.snow_token }}
 
   # Reports an APPLICATION resource to Snow after a docker_compose_app deployment.
   # Uses the address output when available; falls back to expected_url.
@@ -272,10 +274,11 @@ jobs:
       actor_id: ${{ github.actor_id }}
       actor_name: ${{ github.actor }}
       git_type: ${{ inputs.git_type }}
-      snow_token: ${{ secrets.snow_token }}
       type: APPLICATION
       url: ${{ needs.implement_hetzner_types.outputs.address != '' && needs.implement_hetzner_types.outputs.address || inputs.expected_url}}
       image: ${{ needs.implement_hetzner_types.outputs.container_name }}
+    secrets:
+      snow_token: ${{ secrets.snow_token }}
 
   snow_livenessprobe_application:
     uses: snow-monkeys-modules/snow-iac/.github/workflows/main.yml@main
@@ -289,3 +292,5 @@ jobs:
       git_type: ${{ inputs.git_type }}
       name: ${{ inputs.name }}
       health_url: ${{ inputs.health_url }}
+    secrets:
+      snow_token: ${{ secrets.snow_token }}
