@@ -107,6 +107,7 @@ jobs:
           SNOW_HOST_URL: ${{ inputs.snow_host_url }}
           ACTOR_ID: ${{ github.actor_id }}
           GIT_TYPE: ${{ inputs.git_type }}
+          SNOW_TOKEN: ${{ secrets.snow_token }}
         run: |
           echo "------ get resource name ------"
           if [[ ! "$SNOW_HOST_URL" =~ ^https?:// ]] && [[ "$SNOW_HOST_URL" =~ ^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
@@ -119,6 +120,7 @@ jobs:
             # name → call Snow API to resolve the real host
             RESPONSE=$(curl -s -X GET \
               -H "Content-Type: application/json" \
+              -H "Authorization: Bearer $SNOW_TOKEN" \
               "$SNOW_HOST_URL/connectors/get-snow-url?snowName=$HOST&actorId=$ACTOR_ID&gitType=$GIT_TYPE")
             echo "$RESPONSE"
             NAME=$(echo "$RESPONSE" | jq -r '.url')
