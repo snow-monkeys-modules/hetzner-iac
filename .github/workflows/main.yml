@@ -159,7 +159,7 @@ jobs:
       # Only runs when type == 'server'. Outputs server_ip for the notify job.
       - uses: snow-monkeys-modules/hetzner-iac/.github/actions/server@main
         id: server_ip
-        if: ${{ inputs.type == 'server' }}
+        if: ${{ inputs.type == 'server' || inputs.type == 'resource' }}
         with:
           provider: ${{ inputs.provider }}
           type: ${{ inputs.type }}
@@ -177,7 +177,7 @@ jobs:
           expected_url: ${{ inputs.expected_url }}
 
       - name: Use output
-        if: ${{ inputs.type == 'server' }}
+        if: ${{ inputs.type == 'server' || inputs.type == 'resource'}}
         run: echo "ip ${{ steps.server_ip.outputs.server_ip }}"
 
       # Deploys a Docker Compose service to an already-running host.
@@ -224,9 +224,9 @@ jobs:
         run: echo "ip ${{ steps.docker_compose_app.outputs.address }}"
 
   # Reports a CLUSTER resource to Snow after a server is provisioned.
-  snow_notify_server:
+  snow_notify_server_or_resource:
     uses: snow-monkeys-modules/snow-iac/.github/workflows/main.yml@main
-    if: ${{ inputs.type == 'server' }}
+    if: ${{ inputs.type == 'server' || inputs.type == 'resource' }}
     needs: implement_hetzner_types
     with:
       workflow_type: notify
