@@ -23,7 +23,7 @@ This document defines the string formats used across **hetzner-iac** and related
 |---|---|---|
 | Workflow inputs, outputs, secrets | snake_case | `snow_host_url`, `server_ip`, `env_values` |
 | Job IDs and step IDs | snake_case | `implement_hetzner_types`, `get_resource_name` |
-| Deployment type values (`inputs.type`) | snake_case | `server`, `docker_compose`, `docker_compose_app` |
+| Deployment type values (`inputs.type`) | snake_case | `server`, `resource`, `docker_compose`, `docker_compose_app` |
 | Composite action **directory paths** | kebab-case | `.github/actions/docker-compose/` |
 | Shell `env:` variables in `run:` steps | SCREAMING_SNAKE_CASE | `HOST`, `SNOW_HOST_URL`, `ACTOR_ID` |
 | Snow API query parameters | camelCase | `snowName`, `actorId`, `gitType` |
@@ -85,8 +85,9 @@ env:
   SNOW_HOST_URL: ${{ inputs.snow_host_url }}
   ACTOR_ID: ${{ github.actor_id }}
   GIT_TYPE: ${{ inputs.git_type }}
+  SNOW_TOKEN: ${{ secrets.snow_token }}
 run: |
-  curl "...?snowName=$HOST&actorId=$ACTOR_ID&gitType=$GIT_TYPE"
+  curl -H "Authorization: Bearer $SNOW_TOKEN" "...?snowName=$HOST&actorId=$ACTOR_ID&gitType=$GIT_TYPE"
 ```
 
 ### Do not rename external conventions
@@ -104,13 +105,14 @@ Leave these as their upstream format:
 
 ## Deployment types
 
-| `type` value | Action path | Snow notify type |
-|---|---|---|
-| `server` | `actions/server` | `CLUSTER` |
-| `docker_compose` | `actions/docker-compose` | `SERVICE` |
-| `docker_compose_app` | `actions/docker-compose-app` | `APPLICATION` |
+| `type` value | Action path | Snow notify job | Snow `type` |
+|---|---|---|---|
+| `server` | `actions/server` | `snow_notify_server_or_resource` | `CLUSTER` |
+| `resource` | `actions/server` | `snow_notify_server_or_resource` | `CLUSTER` |
+| `docker_compose` | `actions/docker-compose` | `snow_notify_service` | `SERVICE` |
+| `docker_compose_app` | `actions/docker-compose-app` | `snow_notify_application` | `APPLICATION` |
 
-Only one deployment action runs per workflow call. Job output merging (`||` between step outputs) relies on this.
+Only one deployment action runs per workflow call. Job output merging (`||` between step outputs) relies on this. When `health_url` is set on `docker_compose_app`, `snow_livenessprobe_application` runs after notify.
 
 ---
 
@@ -122,6 +124,7 @@ Only one deployment action runs per workflow call. Job output merging (`||` betw
 | `docker-compose-app` as `type` | `docker_compose_app` | Type values are snake_case |
 | `snow_name` in Snow API query | `snowName` | Snow API uses camelCase |
 | `${{ inputs.host }}` inside `run:` | `HOST: ${{ inputs.host }}` in `env:` | Prevents expression injection |
+| `snow_token` in `with:` when calling `snow-iac` | `secrets: snow_token:` on the job | Reusable workflows require secrets via `secrets:` |
 | Renaming `actions/docker-compose/` to snake_case | Keep kebab-case path | Breaks `uses:` references for all callers |
 
 ---
@@ -129,5 +132,8 @@ Only one deployment action runs per workflow call. Job output merging (`||` betw
 ## Related docs
 
 - [README.md](../README.md) — external usage reference
+- [INPUTS_OUTPUTS.md](INPUTS_OUTPUTS.md) — inputs, secrets, and outputs reference
+- [FLOW.md](FLOW.md) — step-by-step logic flow for `main.yml`
 - [EXAMPLES.md](EXAMPLES.md) — full caller workflow examples
+- [INTERNAL.md](INTERNAL.md) — implementation details and flow diagrams
 - [CLAUDE.md](../CLAUDE.md) — maintainer rules and repository structure

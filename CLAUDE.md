@@ -18,6 +18,8 @@ External usage reference → [README.md](README.md)
     docker-compose-app/action.yml   # Composite: deploys a Docker Compose application
 docs/
   EXAMPLES.md                       # Full workflow examples for all three deployment types
+  FLOW.md                           # Step-by-step logic flow for main.yml
+  INPUTS_OUTPUTS.md                 # Inputs, secrets, and outputs reference
   INTERNAL.md                       # Implementation details and flow diagrams
 README.md                           # External usage docs
 ```
@@ -44,10 +46,11 @@ Do not rename Terraform or SSH path conventions.
 | `type` | Action used | What it does |
 |---|---|---|
 | `server` | `actions/server` | Provisions a Hetzner VM via Terraform |
+| `resource` | `actions/server` | Same as `server`; reports `CLUSTER` to Snow |
 | `docker_compose` | `actions/docker-compose` | Deploys a Docker Compose service to an existing host |
 | `docker_compose_app` | `actions/docker-compose-app` | Same as above + Docker cleanup and log rotation |
 
-After deploy, `main.yml` calls `snow-monkeys-modules/snow-iac` to notify Snow (`CLUSTER` / `SERVICE` / `APPLICATION`). When `health_url` is set on `docker_compose_app`, a liveness probe job runs after notify.
+After deploy, `main.yml` calls `snow-monkeys-modules/snow-iac` to notify Snow (`CLUSTER` / `SERVICE` / `APPLICATION`). When `health_url` is non-empty on `docker_compose_app`, `snow_livenessprobe_application` queues a liveness probe after notify.
 
 ---
 
@@ -55,13 +58,13 @@ After deploy, `main.yml` calls `snow-monkeys-modules/snow-iac` to notify Snow (`
 
 - **Never use `docker system prune -af --volumes`** — `-a` removes tagged images needed by running services; `--volumes` destroys persistent data. Use `docker system prune -f` only.
 - **Never interpolate `${{ inputs.* }}` or `${{ secrets.* }}` inline inside `run:` blocks** — always move them into `env:` vars at the step level to prevent expression injection.
-- **`host` resolution lives in `get_resource_name`** — empty → skip, IP → pass through, name → Snow API (`snowName`, `actorId` from `github.actor_id`, `gitType` query params). Do not duplicate elsewhere.
+- **`host` resolution lives in `get_resource_name`** — empty → skip, IP → pass through, name → Snow API with Bearer `snow_token` (`snowName`, `actorId` from `github.actor_id`, `gitType` query params). Do not duplicate elsewhere.
 - **`actor_name` and `actor_id` for Snow notify/liveness** come from `github.actor` and `github.actor_id`; do not add caller inputs for them.
 - **Bare IP `snow_host_url` values** get `https://` prepended in `get_resource_name` before the API call.
 - **`http://` / `https://` prefixes on `host`** are stripped in composite actions (`remove_http_https` step) before SSH.
 - **`expected_url` resolution lives in `assign_host_to_expected_url`** — IP host part → unchanged, name host part → replace with resolved host, keep port.
 - Each deployment type runs in a single job (`implement_hetzner_types`). Only one action step runs per call — the `||` on job outputs is intentional.
-- **When calling `snow-iac`**, use snake_case inputs matching that repo (`workflow_type`, `snow_host_url`, `actor_name`, etc.).
+- **When calling `snow-iac`**, use snake_case inputs matching that repo (`workflow_type`, `snow_host_url`, `actor_name`, etc.) and forward `snow_token` via job `secrets:` (not `with:`).
 
 ---
 
@@ -71,7 +74,7 @@ Callers receive these outputs from `main.yml`:
 
 | Output | Set when |
 |---|---|
-| `server_ip` | `type: server` |
+| `server_ip` | `type: server` or `resource` |
 | `address` | `type: docker_compose` or `docker_compose_app` |
 | `container_name` | `type: docker_compose` or `docker_compose_app` |
 
@@ -84,7 +87,7 @@ jobs:
   deploy:
     uses: snow-monkeys-modules/hetzner-iac/.github/workflows/main.yml@main
     with:
-      type: docker_compose_app       # server | docker_compose | docker_compose_app
+      type: docker_compose_app       # server | resource | docker_compose | docker_compose_app
       name: my-service               # Snow resource name
       host: my-server                # IP, hostname, or Snow service name
       snow_host_url: https://snow.internal
@@ -134,6 +137,8 @@ infra/
 ## Documentation
 
 - Full examples → [docs/EXAMPLES.md](docs/EXAMPLES.md)
+- Workflow logic flow → [docs/FLOW.md](docs/FLOW.md)
+- Inputs, secrets, outputs → [docs/INPUTS_OUTPUTS.md](docs/INPUTS_OUTPUTS.md)
 - Naming conventions → [docs/NAMING.md](docs/NAMING.md)
 - Implementation details and Mermaid flow diagrams → [docs/INTERNAL.md](docs/INTERNAL.md)
 - External usage reference → [README.md](README.md)

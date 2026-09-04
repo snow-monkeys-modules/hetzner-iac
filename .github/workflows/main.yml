@@ -1,8 +1,11 @@
+# Reusable workflow: provision Hetzner servers or deploy Docker Compose services/apps,
+# then notify Snow (CLUSTER / SERVICE / APPLICATION). Consumed by caller repos via workflow_call.
 name: Hetzner Snow Provider
 
 on:
   workflow_call:
     inputs:
+      # Snow platform
       snow_host_url:
         required: false
         type: string
@@ -11,10 +14,16 @@ on:
         required: false
         type: string
         default: 'hetzner'
+      # Deployment type: server | resource | docker_compose | docker_compose_app
       type:
         required: false
         type: string
         default: 'server'
+      resource_type:
+        required: false
+        type: string
+        default: 'firewall'
+      # Resource type: firewall | certificate | storage_box | volume | etc.
       name:
         required: false
         type: string
@@ -22,11 +31,12 @@ on:
       host:
         required: false
         type: string
-        default: 'snow-server'
+        default: 'snow-server'  # IP, hostname, or Snow service name (resolved via API when not an IP)
       git_type:
         required: false
         type: string
         default: 'github'
+      # Hetzner server provisioning (type: server | resource)
       server_type:
         required: false
         type: string
@@ -50,23 +60,23 @@ on:
       expected_url:
         required: false
         type: string
-        default: ''
+        default: ''  # hostname:port reported to Snow; hostname replaced with resolved host
       health_url:
         required: false
         type: string
-        default: ''
+        default: ''  # when set on docker_compose_app, queues a liveness probe after notify
     secrets:
-      hcloud_token:
+      hcloud_token:        # required for type: server | resource
         required: false
-      ssh_public_key:
+      ssh_public_key:      # required for all deployment types
         required: false
       ssh_private_key:
         required: false
-      snow_token:
+      snow_token:          # Snow API Bearer token (host resolution + notify/health)
         required: false
-      snow_github_token:
+      snow_github_token:   # GitHub token for cloning private repos on the remote host
         required: false
-      env_values:
+      env_values:          # .env contents written on the remote before init.sh runs
         required: false
     outputs:
       server_ip:
@@ -82,6 +92,7 @@ on:
 
 jobs:
 
+  # Single job for all deployment types. Exactly one action step runs per call based on inputs.type.
   implement_hetzner_types:
     runs-on: ubuntu-22.04
     outputs:
@@ -110,6 +121,7 @@ jobs:
           SNOW_TOKEN: ${{ secrets.snow_token }}
         run: |
           echo "------ get resource name ------"
+          # bare IP snow_host_url gets https:// prepended before the API call
           if [[ ! "$SNOW_HOST_URL" =~ ^https?:// ]] && [[ "$SNOW_HOST_URL" =~ ^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
             SNOW_HOST_URL="https://$SNOW_HOST_URL"
           fi
@@ -117,7 +129,7 @@ jobs:
             echo "host is an IP, using directly"
             echo "response=$HOST" >> "$GITHUB_OUTPUT"
           else
-            # name → call Snow API to resolve the real host
+            # name → call Snow API to resolve the real host (camelCase query params)
             RESPONSE=$(curl -s -X GET \
               -H "Content-Type: application/json" \
               -H "Authorization: Bearer $SNOW_TOKEN" \
@@ -156,7 +168,7 @@ jobs:
 
 
       # Provisions a new Hetzner server via Terraform (iac-terraform repo).
-      # Only runs when type == 'server'. Outputs server_ip for the notify job.
+      # Runs when type == 'server' or type == 'resource'. Outputs server_ip for the notify job.
       - uses: snow-monkeys-modules/hetzner-iac/.github/actions/server@main
         id: server_ip
         if: ${{ inputs.type == 'server' || inputs.type == 'resource' }}
@@ -223,7 +235,11 @@ jobs:
         if: ${{ inputs.type == 'docker_compose_app' }}
         run: echo "ip ${{ steps.docker_compose_app.outputs.address }}"
 
-  # Reports a CLUSTER resource to Snow after a server is provisioned.
+  # --- Snow notify jobs (call snow-iac reusable workflow) ---
+  # actor_id / actor_name come from github.actor_id and github.actor — not caller inputs.
+  # snow_token must be forwarded via secrets: (not with:) when calling a reusable workflow.
+
+  # Reports a CLUSTER resource to Snow after a server or resource is provisioned.
   snow_notify_server_or_resource:
     uses: snow-monkeys-modules/snow-iac/.github/workflows/main.yml@main
     if: ${{ inputs.type == 'server' || inputs.type == 'resource' }}
@@ -280,6 +296,7 @@ jobs:
     secrets:
       snow_token: ${{ secrets.snow_token }}
 
+  # Queues a health check in Snow after APPLICATION notify. Skipped when health_url is empty.
   snow_livenessprobe_application:
     uses: snow-monkeys-modules/snow-iac/.github/workflows/main.yml@main
     if: ${{ inputs.type == 'docker_compose_app' && inputs.health_url != '' }}

@@ -14,7 +14,7 @@ This module covers the three stages of a typical deployment:
 2. **Deploy a service** — deploys a database, message broker, or other backing service via Docker Compose
 3. **Deploy an application** — deploys an application via Docker Compose, with automatic Docker space cleanup and log rotation
 
-After deployment, the workflow notifies the Snow platform (`CLUSTER`, `SERVICE`, or `APPLICATION`). For `docker_compose_app`, an optional health check is queued when `health_url` is set.
+After deployment, the workflow notifies the Snow platform (`CLUSTER`, `SERVICE`, or `APPLICATION`) via `snow-iac`. For `docker_compose_app`, an optional health check is queued when `health_url` is set (default: empty — probe skipped).
 
 ---
 
@@ -62,6 +62,7 @@ Full reference → [docs/NAMING.md](docs/NAMING.md)
 | `type` | What it does |
 |---|---|
 | `server` | Provisions a new Hetzner Cloud server via Terraform |
+| `resource` | Same as `server` (provisions via Terraform; reports `CLUSTER` to Snow) |
 | `docker_compose` | Deploys a Docker Compose service to an existing host |
 | `docker_compose_app` | Deploys a Docker Compose application to an existing host (includes Docker cleanup and log rotation) |
 
@@ -69,31 +70,36 @@ Full reference → [docs/NAMING.md](docs/NAMING.md)
 
 ## Inputs
 
+Full reference → [docs/INPUTS_OUTPUTS.md](docs/INPUTS_OUTPUTS.md)
+
 | Input | Required | Default | Description |
 |---|---|---|---|
-| `type` | No | `server` | Deployment type: `server`, `docker_compose`, or `docker_compose_app` |
+| `type` | No | `server` | Deployment type: `server`, `resource`, `docker_compose`, or `docker_compose_app` |
 | `name` | No | `snow-server` | Resource name used for identification in Snow |
-| `host` | No | `snow-server` | Target host — IP, hostname, or Snow service name (not used for `type: server`) |
-| `snow_host_url` | No | `''` | Base URL of the Snow API (e.g. `https://snow.internal`); bare IPs get `https://` prepended |
+| `host` | No | `snow-server` | Target host — IP, hostname, or Snow service name (`docker_compose` / `docker_compose_app` only) |
+| `snow_host_url` | No | `https://api.snow-monkeys.com` | Base URL of the Snow API; bare IPs get `https://` prepended before host resolution |
 | `git_type` | No | `github` | Git provider type sent to Snow (e.g. `github`) |
 | `provider` | No | `hetzner` | Cloud provider |
-| `server_type` | No | `cx23` | Hetzner server type (only for `type: server`) |
-| `image` | No | `ubuntu-22.04` | OS image (only for `type: server`) |
-| `location` | No | `hel1` | Hetzner datacenter location (only for `type: server`) |
+| `server_type` | No | `cx23` | Hetzner server type (only for `type: server` or `resource`) |
+| `image` | No | `ubuntu-22.04` | OS image (only for `type: server` or `resource`) |
+| `location` | No | `hel1` | Hetzner datacenter location (only for `type: server` or `resource`) |
 | `destroy` | No | `false` | Set to `true` to destroy the server instead of creating it |
 | `environment` | No | `''` | GitHub environment name |
-| `expected_url` | No | `''` | URL reported to Snow; hostname portion is replaced with the resolved host automatically |
-| `health_url` | No | `''` | Health check URL; when set on `docker_compose_app`, queues a liveness probe in Snow after deploy |
+| `expected_url` | No | `''` | `hostname:port` reported to Snow; hostname replaced with resolved host, port kept |
+| `health_url` | No | `''` | Health check URL; when non-empty on `docker_compose_app`, queues a liveness probe in Snow after notify |
 
 ### `host` resolution
 
 Runs for `docker_compose` and `docker_compose_app` when `host` is not empty:
 
-- **Empty** — step is skipped; the raw value is passed through
+- **Empty** — step is skipped; downstream steps receive an empty host
 - **IP address** (`1.2.3.4`) — used directly, no API call
-- **Name** (`my-service`) — resolved via Snow API: `GET {snow_host_url}:8080/connectors/get-snow-url?snowName={host}&actorId={github.actor_id}&gitType={git_type}`
+- **Name** (`my-service`) — resolved via Snow API with Bearer auth:
 
-`http://` / `https://` prefixes on `host` are stripped before SSH.
+  `GET {snow_host_url}/connectors/get-snow-url?snowName={host}&actorId={github.actor_id}&gitType={git_type}`  
+  `Authorization: Bearer {snow_token}`
+
+Bare IP `snow_host_url` values get `https://` prepended before the API call. `http://` / `https://` prefixes on `host` are stripped in composite actions before SSH.
 
 ### `expected_url` resolution
 
@@ -103,14 +109,16 @@ If `expected_url` contains a hostname (e.g. `my-service:3000`), the hostname is 
 
 ## Secrets
 
+Full reference → [docs/INPUTS_OUTPUTS.md](docs/INPUTS_OUTPUTS.md)
+
 | Secret | Description |
 |---|---|
 | `ssh_public_key` | SSH public key added to the remote server |
 | `ssh_private_key` | SSH private key used to connect (ed25519) |
-| `hcloud_token` | Hetzner Cloud API token (only for `type: server`) |
-| `snow_token` | Snow API token |
-| `snow_github_token` | GitHub token used to clone private Snow modules |
-| `env_values` | Environment variables written as a `.env` file on the remote host |
+| `hcloud_token` | Hetzner Cloud API token (only for `type: server` or `resource`) |
+| `snow_token` | Snow API Bearer token (host resolution + notify/health via `snow-iac`) |
+| `snow_github_token` | GitHub token for cloning private repos on the remote host |
+| `env_values` | `.env` contents written on the remote before `init.sh` runs |
 
 `env_values` format — newline-separated `KEY=VALUE` pairs:
 
@@ -124,9 +132,11 @@ PORT=3000
 
 ## Outputs
 
+Full reference → [docs/INPUTS_OUTPUTS.md](docs/INPUTS_OUTPUTS.md)
+
 | Output | Description |
 |---|---|
-| `server_ip` | Public IP of the provisioned server (`type: server` only) |
+| `server_ip` | Public IP of the provisioned server (`type: server` or `resource` only) |
 | `address` | Resolved host address from `docker_compose` or `docker_compose_app` deployment |
 | `container_name` | Container name returned by `init.sh` on the remote host |
 
@@ -181,6 +191,9 @@ The contents of `infra/` are copied to `/tmp/deployment-script/` on the remote h
 
 ## Documentation
 
-- [docs/EXAMPLES.md](docs/EXAMPLES.md) — full workflow examples for all three deployment types
+- [docs/INPUTS_OUTPUTS.md](docs/INPUTS_OUTPUTS.md) — inputs, secrets, and outputs reference
+- [docs/FLOW.md](docs/FLOW.md) — step-by-step logic flow for `main.yml`
+- [docs/EXAMPLES.md](docs/EXAMPLES.md) — full workflow examples for all deployment types
 - [docs/INTERNAL.md](docs/INTERNAL.md) — implementation details and flow diagrams for maintainers
+- [docs/NAMING.md](docs/NAMING.md) — string format conventions
 - [CLAUDE.md](CLAUDE.md) — maintainer and AI editing guidelines
