@@ -19,10 +19,10 @@ on:
         required: false
         type: string
         default: 'server'
-      resource_type:
+      resource:
         required: false
         type: string
-        default: 'firewall'
+        default: 'server'
       # Resource type: firewall | certificate | storage_box | volume | etc.
       name:
         required: false
@@ -169,7 +169,7 @@ jobs:
 
       # Provisions a new Hetzner server via Terraform (iac-terraform repo).
       # Runs when type == 'server' or type == 'resource'. Outputs server_ip for the notify job.
-      - uses: snow-monkeys-modules/hetzner-iac/.github/actions/server@main
+      - uses: snow-monkeys-modules/hetzner-iac/.github/actions/server-resource@main
         id: server_ip
         if: ${{ inputs.type == 'server' || inputs.type == 'resource' }}
         with:
