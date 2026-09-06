@@ -30,9 +30,6 @@ inputs:
   ssh_private_key:
     description: 'SSH private key'
     required: false
-  snow_github_token:
-    description: 'GitHub token'
-    required: false
   snow_token:
     description: 'Snow API token'
     required: false
