@@ -1,4 +1,4 @@
-name: docker-compose-tf
+name: docker-compose
 description: Docker Compose Service
 author: Yabin Monroy
 
@@ -11,7 +11,7 @@ inputs:
   type:
     description: 'Type of the server'
     required: false
-    default: 'server'
+    default: 'service'
   name:
     description: 'Name of the server'
     required: false

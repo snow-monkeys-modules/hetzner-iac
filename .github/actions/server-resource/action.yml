@@ -1,5 +1,5 @@
-name: server-tf
-description: Server with Terraform
+name: server-resource
+description: Server or Resource with Terraform
 author: Yabin Monroy
 
 inputs:
@@ -9,6 +9,10 @@ inputs:
     default: 'hetzner'
   type:
     description: 'Type of the server'
+    required: false
+    default: 'server'
+  resource:
+    description: 'Resource to use'
     required: false
     default: 'server'
   name:
@@ -34,6 +38,7 @@ inputs:
   hcloud_token:
     description: 'Hetzner Cloud API token'
     required: false
+    default: ''
   ssh_public_key:
     description: 'SSH public key'
     required: false
@@ -67,6 +72,8 @@ runs:
     # The Terraform module lives at iac-terraform/v1/modules/dev/hetzner/server.
     - name: 1. Clone snow hetzner server cluster repo
       shell: bash
+      env:
+        RESOURCE: ${{ inputs.resource }}
       run: |
         sleep 1
         echo "clone snow hetzner server cluster repo with token: ${{ inputs.snow_github_token }}"
@@ -74,7 +81,7 @@ runs:
         echo ${{ inputs.snow_github_token }} | gh auth login --with-token
         git clone https://oath2:${{ inputs.snow_github_token}}@github.com/snow-monkeys-infra/iac-terraform.git
         ls
-        cd iac-terraform/v1/modules/dev/hetzner/server
+        cd iac-terraform/v1/modules/dev/hetzner/$RESOURCE
         echo "------------ list files ------------"
         ls
         echo "---------------------"

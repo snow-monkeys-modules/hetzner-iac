@@ -1,4 +1,4 @@
-name: docker-compose-app-tf
+name: docker-compose-app
 description: Docker Compose App
 author: Yabin Monroy
 
@@ -11,7 +11,7 @@ inputs:
   type:
     description: 'Type of the server'
     required: false
-    default: 'server'
+    default: 'application'
   name:
     description: 'Name of the server'
     required: false
