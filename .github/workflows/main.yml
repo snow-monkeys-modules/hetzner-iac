@@ -37,18 +37,6 @@ on:
         type: string
         default: 'github'
       # Hetzner server provisioning (type: server | resource)
-      server_type:
-        required: false
-        type: string
-        default: 'cx23'
-      image:
-        required: false
-        type: string
-        default: 'ubuntu-22.04'
-      location:
-        required: false
-        type: string
-        default: 'hel1'
       destroy:
         required: false
         type: boolean
@@ -65,6 +53,18 @@ on:
         required: false
         type: string
         default: ''  # when set on docker_compose_app, queues a liveness probe after notify
+      server_type:
+        required: false
+        type: string
+        default: 'cx23'
+      image:
+        required: false
+        type: string
+        default: 'ubuntu-22.04'
+      location:
+        required: false
+        type: string
+        default: 'hel1'
     secrets:
       hcloud_token:        # required for type: server | resource
         required: false
@@ -245,10 +245,10 @@ jobs:
   # actor_id / actor_name come from github.actor_id and github.actor — not caller inputs.
   # snow_token must be forwarded via secrets: (not with:) when calling a reusable workflow.
 
-  # Reports a CLUSTER resource to Snow after a server or resource is provisioned.
-  snow_notify_server_or_resource:
+  # Reports a CLUSTER resource to Snow API after a server is provisioned.
+  snow_notify_server:
     uses: snow-monkeys-modules/snow-iac/.github/workflows/main.yml@main
-    if: ${{ inputs.type == 'server' || inputs.type == 'resource' }}
+    if: ${{ inputs.type == 'server' }}
     needs: implement_hetzner_types
     with:
       workflow_type: notify
@@ -263,7 +263,25 @@ jobs:
     secrets:
       snow_token: ${{ secrets.snow_token }}
 
-  # Reports a SERVICE resource to Snow after a docker_compose deployment.
+  # Reports a CLUSTER resource to Snow API after a resource is provisioned.
+  snow_notify_resource:
+    uses: snow-monkeys-modules/snow-iac/.github/workflows/main.yml@main
+    if: ${{ inputs.type == 'resource' }}
+    needs: implement_hetzner_types
+    with:
+      workflow_type: notify
+      snow_host_url: ${{ inputs.snow_host_url }}
+      actor_id: ${{ github.actor_id }}
+      actor_name: ${{ github.actor }}
+      git_type: ${{ inputs.git_type }}
+      provider: ${{ inputs.provider }}
+      name: ${{ inputs.name }}
+      type: RESOURCE
+      url: ${{ needs.implement_hetzner_types.outputs.server_ip }}
+    secrets:
+      snow_token: ${{ secrets.snow_token }}
+
+  # Reports a SERVICE to Snow API after a docker_compose deployment.
   # Uses the address output when available; falls back to expected_url.
   snow_notify_service:
     uses: snow-monkeys-modules/snow-iac/.github/workflows/main.yml@main
@@ -283,7 +301,7 @@ jobs:
     secrets:
       snow_token: ${{ secrets.snow_token }}
 
-  # Reports an APPLICATION resource to Snow after a docker_compose_app deployment.
+  # Reports an APPLICATION to Snow API after a docker_compose_app deployment.
   # Uses the address output when available; falls back to expected_url.
   snow_notify_application:
     uses: snow-monkeys-modules/snow-iac/.github/workflows/main.yml@main
