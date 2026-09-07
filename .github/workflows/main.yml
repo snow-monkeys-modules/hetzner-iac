@@ -102,6 +102,7 @@ jobs:
       container_name: ${{ steps.docker_compose.outputs.container_name || steps.docker_compose_app.outputs.container_name }}
 
     steps:
+      # checkout code in runner
       - uses: actions/checkout@v4
 
       # Resolves inputs.host to the actual SSH target before any deployment step runs.
@@ -139,7 +140,7 @@ jobs:
             echo "response=$NAME" >> "$GITHUB_OUTPUT"
           fi
 
-      # Normalises inputs.expected_url so the host portion always reflects the resolved target.
+      # If expected_url is empty then return host, if expected_url is not empty then return normalized expected_url.
       # Two cases:
       #   1. HOST_PART is an IP   → expected_url is left unchanged
       #   2. HOST_PART is a name  → replaced with the resolved host from get_resource_name
@@ -167,7 +168,7 @@ jobs:
           fi
 
 
-      # Provisions a new Hetzner server via Terraform (iac-terraform repo).
+      # Provisions Server via Terraform (iac-terraform repo).
       # Runs when type == 'server' or type == 'resource'. Outputs server_ip for the notify job.
       - uses: snow-monkeys-modules/hetzner-iac/.github/actions/server-resource@main
         id: server_ip
@@ -188,11 +189,12 @@ jobs:
           env_values: ${{ secrets.env_values }}
           expected_url: ${{ inputs.expected_url }}
 
+      # Provision server output
       - name: Use output
         if: ${{ inputs.type == 'server' || inputs.type == 'resource'}}
         run: echo "ip ${{ steps.server_ip.outputs.server_ip }}"
 
-      # Deploys a Docker Compose service to an already-running host.
+      # Provision Service - Docker Compose service to host.
       # host is the resolved SSH target; expected_url is normalised before being passed in.
       # Copies infra/ from the caller repo to the remote and runs init.sh.
       - uses: snow-monkeys-modules/hetzner-iac/.github/actions/docker-compose@main
@@ -210,10 +212,13 @@ jobs:
           env_values: ${{ secrets.env_values }}
           expected_url: ${{ steps.assign_host_to_expected_url.outputs.expected_url || inputs.expected_url }}
 
+      # Provision service output
       - name: Use output
         if: ${{ inputs.type == 'docker_compose' }}
         run: echo "ip ${{ steps.docker_compose.outputs.address }}"
 
+
+      # Provision Application - Docker Compose service to host.
       # Same deployment flow as docker_compose but also cleans Docker space and rotates logs
       # on the remote host before deploying (see docker-compose-app/action.yml for details).
       - uses: snow-monkeys-modules/hetzner-iac/.github/actions/docker-compose-app@main
@@ -231,6 +236,7 @@ jobs:
           env_values: ${{ secrets.env_values }}
           expected_url: ${{ steps.assign_host_to_expected_url.outputs.expected_url || inputs.expected_url }}
 
+      # Provision application output
       - name: Use output
         if: ${{ inputs.type == 'docker_compose_app' }}
         run: echo "ip ${{ steps.docker_compose_app.outputs.address }}"
