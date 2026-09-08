@@ -1,5 +1,5 @@
 # Reusable workflow: provision Hetzner servers or deploy Docker Compose services/apps,
-# then notify Snow (CLUSTER / SERVICE / APPLICATION). Consumed by caller repos via workflow_call.
+# then notify Snow (CLUSTER / RESOURCE / SERVICE / APPLICATION). Consumed by caller repos via workflow_call.
 name: Hetzner Snow Provider
 
 on:
