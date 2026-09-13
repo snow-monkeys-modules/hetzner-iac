@@ -54,9 +54,16 @@ inputs:
   env_values:
     description: 'Environment variables as key=value pairs'
     required: false
+  type_values:
+    description: 'Type-specific variables written as .env in the Terraform module directory'
+    required: false
   expected_url:
     description: 'Expected URL if empty output'
     required: false
+  infra:
+    description: 'Caller repo directory copied to the remote host'
+    required: false
+    default: 'infra'
 outputs:
   server_ip:
     description: 'Server IP address from Hetner'
@@ -87,14 +94,21 @@ runs:
         echo "---------------------"
 
 
-    # Writes env_values as a .env file inside the Terraform module directory
-    # so init.sh on the new server can read the application's environment.
+    # Writes env_values and type_values as a .env file inside the Terraform module directory.
     - name: Write env file
       shell: bash
       env:
         ENV_VALUES: ${{ inputs.env_values }}
+        TYPE_VALUES: ${{ inputs.type_values }}
+        RESOURCE: ${{ inputs.resource }}
       run: |
-        printf '%s' "$ENV_VALUES" > iac-terraform/v1/modules/dev/hetzner/server/.env
+        {
+          printf '%s' "$ENV_VALUES"
+          if [ -n "$ENV_VALUES" ] && [ -n "$TYPE_VALUES" ]; then
+            printf '\n'
+          fi
+          printf '%s' "$TYPE_VALUES"
+        } > iac-terraform/v1/modules/dev/hetzner/$RESOURCE/.env
 
     # Provisions the Hetzner server via Terraform.
     # Server parameters are passed as TF_VAR_* env vars to avoid inline expression injection.
@@ -166,13 +180,14 @@ runs:
         SSH_PRIVATE_KEY: ${{ inputs.ssh_private_key }}
         SSH_HOST: ${{ steps.remove_http_https.outputs.host }}
         ENV_VALUES: ${{ inputs.env_values }}
+        INFRA: ${{ inputs.infra }}
       run: |
         until ssh -o StrictHostKeyChecking=no -o ConnectTimeout=5 root@$SSH_HOST "echo ready"; do
           echo "Waiting for SSH..."
           sleep 5
         done
         ssh root@$SSH_HOST "mkdir -p /tmp/initial-setup"
-        scp -r ./infra/* root@$SSH_HOST:/tmp/initial-setup/
+        scp -r ./$INFRA/* root@$SSH_HOST:/tmp/initial-setup/
         printf '%s' "$ENV_VALUES" | ssh root@$SSH_HOST "cat > /tmp/initial-setup/.env"
 
     # Runs init.sh on the new server to bootstrap the application.

@@ -19,10 +19,18 @@ on:
         required: false
         type: string
         default: 'server'
+      type_values:
+        required: false
+        type: string
+        default: ''
       resource:
         required: false
         type: string
         default: 'server'
+      infra:
+        required: false
+        type: string
+        default: 'infra'
       # Resource type: firewall | certificate | storage_box | volume | etc.
       name:
         required: false
@@ -176,6 +184,9 @@ jobs:
         with:
           provider: ${{ inputs.provider }}
           type: ${{ inputs.type }}
+          type_values: ${{ inputs.type_values }}
+          resource: ${{ inputs.resource }}
+          infra: ${{ inputs.infra }}
           name: ${{ inputs.name }}
           server_type: ${{ inputs.server_type }}
           image: ${{ inputs.image }}
@@ -205,6 +216,7 @@ jobs:
           type: ${{ inputs.type }}
           name: ${{ inputs.name }}
           host: ${{ steps.get_resource_name.outputs.response || inputs.host }}
+          infra: ${{ inputs.infra }}
           ssh_public_key: ${{ secrets.ssh_public_key }}
           ssh_private_key: ${{ secrets.ssh_private_key }}
           snow_github_token: ${{ secrets.snow_github_token }}
@@ -229,6 +241,7 @@ jobs:
           type: ${{ inputs.type }}
           name: ${{ inputs.name }}
           host: ${{ steps.get_resource_name.outputs.response || inputs.host }}
+          infra: ${{ inputs.infra }}
           ssh_public_key: ${{ secrets.ssh_public_key }}
           ssh_private_key: ${{ secrets.ssh_private_key }}
           snow_github_token: ${{ secrets.snow_github_token }}

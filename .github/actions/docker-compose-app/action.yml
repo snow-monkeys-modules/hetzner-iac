@@ -39,6 +39,10 @@ inputs:
   expected_url:
     description: 'Expected URL if empty output'
     required: false
+  infra:
+    description: 'Caller repo directory copied to the remote host'
+    required: false
+    default: 'infra'
 outputs:
   address:
     description: 'Server IP address from Hetner'
@@ -118,9 +122,10 @@ runs:
         SSH_PRIVATE_KEY: ${{ inputs.ssh_private_key }}
         SSH_HOST: ${{ steps.remove_http_https.outputs.host }}
         ENV_VALUES: ${{ inputs.env_values }}
+        INFRA: ${{ inputs.infra }}
       run: |
         ssh root@$SSH_HOST "mkdir -p /tmp/deployment-script"
-        scp -r ./infra/* root@$SSH_HOST:/tmp/deployment-script/
+        scp -r ./$INFRA/* root@$SSH_HOST:/tmp/deployment-script/
         printf '%s' "$ENV_VALUES" | ssh root@$SSH_HOST "cat > /tmp/deployment-script/.env"
 
     # Runs init.sh on the remote host and captures its stdout as the container name.
