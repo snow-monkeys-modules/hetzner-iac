@@ -19,32 +19,42 @@ on:
         required: false
         type: string
         default: 'server'
+      # type values, used to pass: server_type | image | location | destroy, etc...
       type_values:
         required: false
         type: string
         default: ''
+      # Resource type: firewall | certificate | storage_box | volume | etc.
       resource:
         required: false
         type: string
         default: 'server'
+      # infra directory name, used to copy the infra directory to the remote host
       infra:
         required: false
         type: string
         default: 'infra'
-      # Resource type: firewall | certificate | storage_box | volume | etc.
+      # snow name, used to resolve the host via the Snow API
       name:
         required: false
         type: string
         default: 'snow-server'
+      # IP, hostname, or Snow service name (resolved via API when not an IP)
       host:
         required: false
         type: string
-        default: 'snow-server'  # IP, hostname, or Snow service name (resolved via API when not an IP)
+        default: 'snow-server'  
+      # Git type: github | gitlab
       git_type:
         required: false
         type: string
         default: 'github'
-      # Hetzner server provisioning (type: server | resource)
+      # Enable generate SSH key
+      enable_generate_ssh_key:
+        required: false
+        type: boolean
+        default: false
+      # Terraform destroy flag
       destroy:
         required: false
         type: boolean
@@ -112,6 +122,20 @@ jobs:
     steps:
       # checkout code in runner
       - uses: actions/checkout@v4
+
+      # if inputs.resource is empty then assign inputs.type to inputs.resource
+      - name: Assign resource if is empty
+        id: assign_resource
+        env:
+          RESOURCE: ${{ inputs.resource }}
+          TYPE: ${{ inputs.type }}
+        shell: bash
+        run: |
+          if [ -z "$RESOURCE" ]; then
+            echo "resource=$TYPE" >> "$GITHUB_OUTPUT"
+          else
+            echo "resource=$RESOURCE" >> "$GITHUB_OUTPUT"
+          fi
 
       # Resolves inputs.host to the actual SSH target before any deployment step runs.
       # Three cases:
@@ -185,13 +209,14 @@ jobs:
           provider: ${{ inputs.provider }}
           type: ${{ inputs.type }}
           type_values: ${{ inputs.type_values }}
-          resource: ${{ inputs.resource }}
+          resource: ${{ steps.assign_resource.outputs.resource }}
           infra: ${{ inputs.infra }}
           name: ${{ inputs.name }}
           server_type: ${{ inputs.server_type }}
           image: ${{ inputs.image }}
           location: ${{ inputs.location }}
           destroy: ${{ inputs.destroy }}
+          enable_generate_ssh_key: ${{ inputs.enable_generate_ssh_key }}
           hcloud_token: ${{ secrets.hcloud_token }}
           ssh_public_key: ${{ secrets.ssh_public_key }}
           ssh_private_key: ${{ secrets.ssh_private_key }}
@@ -279,7 +304,7 @@ jobs:
   # Reports a CLUSTER resource to Snow API after a resource is provisioned.
   snow_notify_resource:
     uses: snow-monkeys-modules/snow-iac/.github/workflows/main.yml@main
-    if: ${{ inputs.type == 'resource' }}
+    if: ${{ inputs.type == 'resource' || (inputs.type != 'server' && inputs.type != 'docker_compose' && inputs.type != 'docker_compose_app') }}
     needs: implement_hetzner_types
     with:
       workflow_type: notify

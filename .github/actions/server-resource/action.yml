@@ -35,6 +35,10 @@ inputs:
     description: 'Destroy the cluster'
     required: false
     default: 'false'
+  enable_generate_ssh_key:
+    description: 'Enable generate SSH key'
+    required: false
+    default: 'false'
   hcloud_token:
     description: 'Hetzner Cloud API token'
     required: false
