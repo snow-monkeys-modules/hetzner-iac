@@ -43,6 +43,10 @@ inputs:
     description: 'Caller repo directory copied to the remote host'
     required: false
     default: 'infra'
+  test_flag:
+    description: 'Test flag'
+    required: false
+    default: 'false'
 outputs:
   address:
     description: 'Server IP address from Hetner'

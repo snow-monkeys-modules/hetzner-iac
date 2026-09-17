@@ -68,6 +68,10 @@ inputs:
     description: 'Caller repo directory copied to the remote host'
     required: false
     default: 'infra'
+  test_flag:
+    description: 'Test flag'
+    required: false
+    default: 'false'
 outputs:
   server_ip:
     description: 'Server IP address from Hetner'
@@ -80,14 +84,14 @@ runs:
     - uses: actions/checkout@v4
 
     # Clones the private Terraform module repo using the Snow GitHub token.
-    # The Terraform module lives at iac-terraform/v1/modules/dev/hetzner/server.
-    - name: 1. Clone snow hetzner server cluster repo
+    # The Terraform module lives at iac-terraform/v1/modules/dev/hetzner/$RESOURCE.
+    - name: 1. Clone snow hetzner $RESOURCE/server repo
       shell: bash
       env:
         RESOURCE: ${{ inputs.resource }}
       run: |
         sleep 1
-        echo "clone snow hetzner server cluster repo with token: ${{ inputs.snow_github_token }}"
+        echo "clone snow hetzner resource repo with token: ${{ inputs.snow_github_token }}"
         git config --global user.email yabin.monroy.1@gmail.com && git config --global user.name yabinboxes
         echo ${{ inputs.snow_github_token }} | gh auth login --with-token
         git clone https://oath2:${{ inputs.snow_github_token}}@github.com/snow-monkeys-infra/iac-terraform.git
@@ -209,6 +213,24 @@ runs:
         ssh root@$SSH_HOST "cd /tmp/initial-setup && bash init.sh"
         sleep 15
         echo "address=$SSH_HOST" >> $GITHUB_OUTPUT
+    
+    # Test flag
+    - name: Destroy terraform resources and servers if test flag is true
+      shell: bash
+      if: ${{ inputs.test_flag == 'true' }}
+      continue-on-error: true
+      env:
+        RESOURCE: ${{ inputs.resource }}
+      run: |
+        echo "Destroying Hetzner Server for test"
+        cd iac-terraform/v1/modules/dev/hetzner/$RESOURCE
+        echo "------------ init ------------"
+        terraform init
+        echo "------------ destroy 1 ------------"
+        terraform destroy -auto-approve
+        echo "------------ destroy 2 ------------"
+        terraform destroy -auto-approve
+        
 
     # Runs terraform destroy twice: the second pass catches resources that fail on the
     # first attempt due to dependency ordering or transient API errors.
@@ -216,9 +238,11 @@ runs:
       shell: bash
       if: ${{ inputs.destroy == 'true' }}
       continue-on-error: true
+      env:
+        RESOURCE: ${{ inputs.resource }}
       run: |
         echo "Destroying Hetzner Server"
-        cd iac-terraform/v1/modules/dev/hetzner/server
+        cd iac-terraform/v1/modules/dev/hetzner/$RESOURCE
         echo "------------ init ------------"
         terraform init
         echo "------------ destroy 1 ------------"

@@ -83,6 +83,10 @@ on:
         required: false
         type: string
         default: 'hel1'
+      test_flag:
+        required: false
+        type: boolean
+        default: false
     secrets:
       hcloud_token:        # required for type: server | resource
         required: false
@@ -224,6 +228,7 @@ jobs:
           snow_token: ${{ secrets.snow_token }}
           env_values: ${{ secrets.env_values }}
           expected_url: ${{ inputs.expected_url }}
+          test_flag: ${{ inputs.test_flag }}
 
       # Provision server output
       - name: Use output
@@ -248,6 +253,7 @@ jobs:
           snow_token: ${{ secrets.snow_token }}
           env_values: ${{ secrets.env_values }}
           expected_url: ${{ steps.assign_host_to_expected_url.outputs.expected_url || inputs.expected_url }}
+          test_flag: ${{ inputs.test_flag }}
 
       # Provision service output
       - name: Use output
@@ -273,6 +279,7 @@ jobs:
           snow_token: ${{ secrets.snow_token }}
           env_values: ${{ secrets.env_values }}
           expected_url: ${{ steps.assign_host_to_expected_url.outputs.expected_url || inputs.expected_url }}
+          test_flag: ${{ inputs.test_flag }}
 
       # Provision application output
       - name: Use output
