@@ -221,6 +221,12 @@ runs:
       continue-on-error: true
       env:
         RESOURCE: ${{ inputs.resource }}
+        TF_VAR_hcloud_token: ${{ inputs.hcloud_token }}
+        TF_VAR_name: ${{ inputs.name }}
+        TF_VAR_server_type: ${{ inputs.server_type }}
+        TF_VAR_image: ${{ inputs.image }}
+        TF_VAR_location: ${{ inputs.location }}
+        TF_VAR_ssh_public_key: ${{ inputs.ssh_public_key }}
       run: |
         echo "Destroying Hetzner Server for test"
         cd iac-terraform/v1/modules/dev/hetzner/$RESOURCE
@@ -240,6 +246,12 @@ runs:
       continue-on-error: true
       env:
         RESOURCE: ${{ inputs.resource }}
+        TF_VAR_hcloud_token: ${{ inputs.hcloud_token }}
+        TF_VAR_name: ${{ inputs.name }}
+        TF_VAR_server_type: ${{ inputs.server_type }}
+        TF_VAR_image: ${{ inputs.image }}
+        TF_VAR_location: ${{ inputs.location }}
+        TF_VAR_ssh_public_key: ${{ inputs.ssh_public_key }}
       run: |
         echo "Destroying Hetzner Server"
         cd iac-terraform/v1/modules/dev/hetzner/$RESOURCE
