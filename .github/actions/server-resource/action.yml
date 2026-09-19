@@ -245,6 +245,7 @@ runs:
         TF_VAR_location: ${{ inputs.location }}
         TF_VAR_ssh_public_key: ${{ inputs.ssh_public_key }}
       run: |
+        sleep 15
         echo "Destroying Hetzner Server for test"
         cd iac-terraform/v1/modules/dev/hetzner/$RESOURCE
         echo "------------ init ------------"
