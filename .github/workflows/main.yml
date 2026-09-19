@@ -208,7 +208,7 @@ jobs:
       # Runs when type == 'server' or type == 'resource'. Outputs server_ip for the notify job.
       - uses: snow-monkeys-modules/hetzner-iac/.github/actions/server-resource@main
         id: server_ip
-        if: ${{ inputs.type == 'server' || inputs.type == 'resource' }}
+        if: ${{ inputs.type == 'server' || inputs.type == 'resource' || (inputs.type != 'docker_compose' && inputs.type != 'docker_compose_app') }}
         with:
           provider: ${{ inputs.provider }}
           type: ${{ inputs.type }}
@@ -232,7 +232,7 @@ jobs:
 
       # Provision server output
       - name: Use output
-        if: ${{ inputs.type == 'server' || inputs.type == 'resource'}}
+        if: ${{ inputs.type == 'server' || inputs.type == 'resource' || (inputs.type != 'docker_compose' && inputs.type != 'docker_compose_app') }}
         run: echo "ip ${{ steps.server_ip.outputs.server_ip }}"
 
       # Provision Service - Docker Compose service to host.
