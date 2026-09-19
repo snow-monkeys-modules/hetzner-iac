@@ -94,10 +94,12 @@ runs:
 
     # Clones the private Terraform module repo using the Snow GitHub token.
     # The Terraform module lives at iac-terraform/v1/modules/dev/hetzner/$RESOURCE.
-    - name: 1. Clone snow hetzner $RESOURCE/server repo
+    - name: 1. Clone snow hetzner $RESOURCE/$TYPE repo
+      id: clone_repo
       shell: bash
       env:
         RESOURCE: ${{ inputs.resource }}
+        TYPE: ${{ inputs.type }}
       run: |
         sleep 1
         echo "clone snow hetzner resource repo with token: ${{ inputs.snow_github_token }}"
@@ -107,6 +109,8 @@ runs:
         ls
         cd iac-terraform/v1/modules/dev/hetzner/$RESOURCE
         echo "------------ list files ------------"
+        echo "path: iac-terraform/v1/modules/dev/hetzner/$RESOURCE"
+        pwd
         ls
         echo "---------------------"
 
