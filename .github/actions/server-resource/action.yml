@@ -131,13 +131,13 @@ runs:
           printf '%s' "$TYPE_VALUES"
         } > iac-terraform/v1/modules/dev/hetzner/$RESOURCE/.env
 
-    # Provisions the Hetzner server via Terraform.
-    # Server parameters are passed as TF_VAR_* env vars to avoid inline expression injection.
+    # Provisions the Hetzner server/resource via Terraform.
+    # Server/Resource parameters are passed as TF_VAR_* env vars to avoid inline expression injection.
     # continue-on-error allows the notify job to still report a partial result if apply fails.
     # Output: server_ip extracted from terraform output -raw server_ipv4.
-    - name: Create Hetzner Server
+    - name: Create Hetzner Server/Resource
       shell: bash
-      id: create_server
+      id: create_server_resource
       continue-on-error: true
       if: ${{ inputs.destroy == 'false' }}
       env:
@@ -147,9 +147,13 @@ runs:
         TF_VAR_image: ${{ inputs.image }}
         TF_VAR_location: ${{ inputs.location }}
         TF_VAR_ssh_public_key: ${{ inputs.ssh_public_key }}
+        RESOURCE: ${{ inputs.resource }}
+        TYPE: ${{ inputs.type }}
       run: |
-        echo "Create Hetzner Server"
-        cd iac-terraform/v1/modules/dev/hetzner/server
+        echo "Create Hetzner Server/Resource"
+        cd iac-terraform/v1/modules/dev/hetzner/$RESOURCE
+        echo "path: iac-terraform/v1/modules/dev/hetzner/$RESOURCE"
+        pwd
         echo "------------ init ------------"
         terraform init
         echo "------------ plan ------------"
