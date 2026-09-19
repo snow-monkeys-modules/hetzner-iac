@@ -83,6 +83,15 @@ runs:
   steps:
     - uses: actions/checkout@v4
 
+    - name: print inputs type and resource
+      shell: bash
+      env:
+        TYPE: ${{ inputs.type }}
+        RESOURCE: ${{ inputs.resource }}
+      run: |
+        echo "type: $TYPE"
+        echo "resource: $RESOURCE"
+
     # Clones the private Terraform module repo using the Snow GitHub token.
     # The Terraform module lives at iac-terraform/v1/modules/dev/hetzner/$RESOURCE.
     - name: 1. Clone snow hetzner $RESOURCE/server repo
