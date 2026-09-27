@@ -220,7 +220,11 @@ runs:
           echo "conditional: S3_BUCKET_STATE is empty"
           echo "S3_BUCKET_STATE=$S3_BUCKET_STATE"
           terraform init -backend=false
-          echo "Skipping terraform plan and apply because S3_BUCKET_STATE is empty"
+          echo "Skipping terraform plan because S3_BUCKET_STATE is empty"
+          echo "------------ apply ------------"
+          terraform apply -auto-approve
+          terraform output
+          echo "server_ip=$(terraform output -raw server_ipv4)" >> "$GITHUB_OUTPUT"
         else
           echo "conditional: S3_BUCKET_STATE is set"
           echo "S3_BUCKET_STATE=$S3_BUCKET_STATE"
