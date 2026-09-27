@@ -24,6 +24,11 @@ on:
         required: false
         type: string
         default: ''
+      # state aws s3 values
+      state_values:
+        required: false
+        type: string
+        default: ''
       # Resource type: firewall | certificate | storage_box | volume | etc.
       resource:
         required: false
@@ -83,6 +88,10 @@ on:
         required: false
         type: string
         default: 'hel1'
+      s3_bucket_state:
+        required: false
+        type: string
+        default: ''
       test_flag:
         required: false
         type: boolean
@@ -213,12 +222,15 @@ jobs:
           provider: ${{ inputs.provider }}
           type: ${{ inputs.type }}
           type_values: ${{ inputs.type_values }}
+          state_values: ${{ inputs.state_values }}
           resource: ${{ steps.assign_resource.outputs.resource }}
           infra: ${{ inputs.infra }}
           name: ${{ inputs.name }}
+          git_type: ${{ inputs.git_type }}
           server_type: ${{ inputs.server_type }}
           image: ${{ inputs.image }}
           location: ${{ inputs.location }}
+          s3_bucket_state: ${{ inputs.s3_bucket_state }}
           destroy: ${{ inputs.destroy }}
           enable_generate_ssh_key: ${{ inputs.enable_generate_ssh_key }}
           hcloud_token: ${{ secrets.hcloud_token }}
