@@ -215,8 +215,12 @@ runs:
         pwd
         echo "------------ init ------------"
         if [ -z "$S3_BUCKET_STATE" ]; then
+          echo "conditional: S3_BUCKET_STATE is empty"
+          echo "S3_BUCKET_STATE=$S3_BUCKET_STATE"
           terraform init -backend=false
         else
+          echo "conditional: S3_BUCKET_STATE is set"
+          echo "S3_BUCKET_STATE=$S3_BUCKET_STATE"
           terraform init -reconfigure -backend-config="bucket=${TF_STATE_BUCKET}" -backend-config="key=${TF_STATE_KEY_PREFIX}" -backend-config="region=${TF_STATE_REGION}" -backend-config="encrypt=${TF_STATE_ENCRYPT}"
         fi
         echo "------------ plan ------------"
@@ -316,8 +320,12 @@ runs:
         cd iac-terraform/v1/modules/dev/hetzner/$RESOURCE
         echo "------------ init ------------"
         if [ -z "$S3_BUCKET_STATE" ]; then
+          echo "conditional: S3_BUCKET_STATE is empty"
+          echo "S3_BUCKET_STATE=$S3_BUCKET_STATE"
           terraform init -backend=false
         else
+          echo "conditional: S3_BUCKET_STATE is set"
+          echo "S3_BUCKET_STATE=$S3_BUCKET_STATE"
           terraform init -reconfigure -backend-config="bucket=${TF_STATE_BUCKET}" -backend-config="key=${TF_STATE_KEY_PREFIX}" -backend-config="region=${TF_STATE_REGION}" -backend-config="encrypt=${TF_STATE_ENCRYPT}"
         fi
         echo "------------ destroy 1 ------------"
@@ -348,8 +356,12 @@ runs:
         cd iac-terraform/v1/modules/dev/hetzner/$RESOURCE
         echo "------------ init ------------"
         if [ -z "$S3_BUCKET_STATE" ]; then
+          echo "conditional: S3_BUCKET_STATE is empty"
+          echo "S3_BUCKET_STATE=$S3_BUCKET_STATE"
           terraform init -backend=false
         else
+          echo "conditional: S3_BUCKET_STATE is set"
+          echo "S3_BUCKET_STATE=$S3_BUCKET_STATE"
           terraform init -reconfigure -backend-config="bucket=${TF_STATE_BUCKET}" -backend-config="key=${TF_STATE_KEY_PREFIX}" -backend-config="region=${TF_STATE_REGION}" -backend-config="encrypt=${TF_STATE_ENCRYPT}"
         fi
         echo "------------ destroy 1 ------------"
