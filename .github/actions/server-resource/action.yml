@@ -99,9 +99,11 @@ runs:
       env:
         TYPE: ${{ inputs.type }}
         RESOURCE: ${{ inputs.resource }}
+        S3_BUCKET_STATE: ${{ inputs.s3_bucket_state }}
       run: |
         echo "type: $TYPE"
         echo "resource: $RESOURCE"
+        echo "s3_bucket_state: $S3_BUCKET_STATE"
 
     - name: Assign TF_STATE_BUCKET
       shell: bash
