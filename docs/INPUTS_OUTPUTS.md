@@ -51,19 +51,26 @@ jobs:
 
 | Input | Type | Default | Applies to | Description |
 |---|---|---|---|---|
-| `type` | string | `server` | all | Deployment type: `server`, `resource`, `docker_compose`, `docker_compose_app` |
-| `name` | string | `snow-server` | all | Snow resource name |
+| `type` | string | `server` | all | Deployment type: `server`, `resource`, `docker_compose`, `docker_compose_app` (other values run Terraform + RESOURCE notify) |
+| `name` | string | `snow-server` | all | Snow resource name; also the first segment of `TF_STATE_KEY_PREFIX` |
 | `snow_host_url` | string | `https://api.snow-monkeys.com` | all | Snow API base URL; bare IPs get `https://` prepended during host resolution |
-| `git_type` | string | `github` | all | Git provider sent to Snow (e.g. `github`) |
+| `git_type` | string | `github` | all | Git provider sent to Snow; also used in `TF_STATE_KEY_PREFIX` |
 | `provider` | string | `hetzner` | all | Cloud provider label sent to Snow |
+| `resource` | string | `''` | `server`, `resource`, other non-compose | Terraform module folder under `iac-terraform/v1/modules/dev/hetzner/`. Empty → same value as `type`. |
+| `infra` | string | `infra` | all | Caller-repo directory copied to the remote host |
 | `host` | string | `snow-server` | `docker_compose`, `docker_compose_app` | SSH target — IP, hostname, or Snow service name (resolved via API when not an IP) |
+| `type_values` | string | `''` | `server`, `resource`, other non-compose | `KEY=VALUE` lines written with `env_values` as `.env` and exported as `TF_VAR_*` |
+| `state_values` | string | `''` | `server`, `resource`, other non-compose | `KEY=VALUE` lines for S3 backend (`region`, `encrypt`, …). Written to `.env` and exported as `TF_VAR_*`. |
+| `s3_bucket_state` | string | `''` | `server`, `resource`, other non-compose | S3 bucket for Terraform remote state. Empty → `terraform init -backend=false`. |
 | `server_type` | string | `cx23` | `server`, `resource` | Hetzner server type slug |
 | `image` | string | `ubuntu-22.04` | `server`, `resource` | Hetzner OS image slug |
 | `location` | string | `hel1` | `server`, `resource` | Hetzner datacenter code |
-| `destroy` | boolean | `false` | `server`, `resource` | When `true`, destroys the server instead of creating it |
+| `enable_generate_ssh_key` | boolean | `false` | `server`, `resource`, other non-compose | Forwarded to `server-resource` |
+| `destroy` | boolean | `false` | `server`, `resource`, other non-compose | When `true`, destroys the server instead of creating it |
 | `environment` | string | `''` | all | GitHub environment name (optional) |
 | `expected_url` | string | `''` | `docker_compose`, `docker_compose_app` | `hostname:port` reported to Snow; hostname replaced with resolved host, port kept |
 | `health_url` | string | `''` | `docker_compose_app` | When non-empty, queues a liveness probe in Snow after APPLICATION notify |
+| `test_flag` | boolean | `false` | all | On `server-resource`, `true` runs Terraform destroy after provision |
 
 ### Input details
 
@@ -104,6 +111,26 @@ Only affects `docker_compose_app`. Default `''` skips `snow_livenessprobe_applic
 #### Hetzner inputs (`server_type`, `image`, `location`, `destroy`)
 
 Ignored when `type` is `docker_compose` or `docker_compose_app`. See [README.md](../README.md#server-options) for valid server types, images, and locations.
+
+#### `s3_bucket_state` and `state_values`
+
+Used by `server-resource` for Terraform remote state.
+
+| `s3_bucket_state` | `terraform init` |
+|---|---|
+| Empty | `-backend=false` (local state on the runner) |
+| Set | `-backend-config="bucket=..."` plus `key`, `region`, `encrypt` |
+
+`TF_STATE_KEY_PREFIX` is `{name}/{git_type}/{actor_id}/{sha}`.
+
+`state_values` should include backend keys such as:
+
+```
+region=us-east-1
+encrypt=true
+```
+
+`env_values`, `type_values`, and `state_values` are written to the Terraform module `.env` and exported as `TF_VAR_KEY` for later plan/apply/destroy steps.
 
 ---
 
@@ -174,7 +201,7 @@ Outputs not applicable to the current `type` are empty strings.
 
 | Output | Consumed by |
 |---|---|
-| `server_ip` | `snow_notify_server_or_resource` → Snow `url` (`type: CLUSTER`) |
+| `server_ip` | `snow_notify_server` → Snow `url` (`CLUSTER`); `snow_notify_resource` → Snow `url` (`RESOURCE`) |
 | `address` | `snow_notify_service` / `snow_notify_application` → Snow `url` (with `expected_url` fallback) |
 | `container_name` | `snow_notify_service` / `snow_notify_application` → Snow `image` field |
 
@@ -225,7 +252,11 @@ jobs:
 | `expected_url` | — | — | optional | optional |
 | `health_url` | — | — | — | optional |
 | `server_type` / `image` / `location` | ✓ | ✓ | — | — |
+| `type_values` | optional | optional | — | — |
+| `state_values` | optional | optional | — | — |
+| `s3_bucket_state` | optional | optional | — | — |
 | `destroy` | optional | optional | — | — |
+| `test_flag` | optional | optional | optional | optional |
 
 | Output | `server` | `resource` | `docker_compose` | `docker_compose_app` |
 |---|---|---|---|---|

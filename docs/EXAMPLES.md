@@ -84,6 +84,10 @@ jobs:
       image: ubuntu-22.04
       location: hel1
       snow_host_url: https://snow.internal
+      s3_bucket_state: my-tf-state
+      state_values: |
+        region=us-east-1
+        encrypt=true
     secrets:
       hcloud_token: ${{ secrets.HCLOUD_TOKEN }}
       ssh_public_key: ${{ secrets.SSH_PUBLIC_KEY }}
@@ -128,6 +132,10 @@ jobs:
       snow_github_token: ${{ secrets.SNOW_GITHUB_TOKEN }}
       snow_token: ${{ secrets.SNOW_TOKEN }}
 ```
+
+If `resource` is empty, `assign_resource` copies `type` so they match.
+
+Optional remote state: set `s3_bucket_state` and pass `region` / `encrypt` in `state_values`. The state key is `{name}/{git_type}/{actor_id}/{sha}`. Empty `s3_bucket_state` uses `terraform init -backend=false`.
 
 ---
 

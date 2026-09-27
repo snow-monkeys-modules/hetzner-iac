@@ -1,6 +1,6 @@
 # Workflow logic flow — `main.yml`
 
-Logic flow for `.github/workflows/main.yml`. For composite action internals see [INTERNAL.md](INTERNAL.md). For caller examples see [EXAMPLES.md](EXAMPLES.md).
+Logic flow for `.github/workflows/main.yml`. For caller examples see [EXAMPLES.md](EXAMPLES.md).
 
 ---
 
@@ -14,9 +14,10 @@ Caller repo
 │  main.yml                                               │
 │                                                         │
 │  Job 1: implement_hetzner_types                         │
-│    checkout → host resolution → deployment action       │
+│    checkout → assign_resource → host resolution         │
+│    → deployment action                                  │
 │                                                         │
-│  Job 2: snow_notify_*  (one of three, by type)          │
+│  Job 2: snow_notify_*  (one of four, by type)           │
 │                                                         │
 │  Job 3: snow_livenessprobe_application  (optional)      │
 └─────────────────────────────────────────────────────────┘
@@ -35,13 +36,15 @@ The workflow always runs **Job 1**. **Job 2** runs based on `inputs.type`. **Job
 flowchart LR
     caller([Caller]) --> implement[implement_hetzner_types]
 
-    implement --> notify_server[snow_notify_server_or_resource]
+    implement --> notify_server[snow_notify_server]
+    implement --> notify_resource[snow_notify_resource]
     implement --> notify_service[snow_notify_service]
     implement --> notify_app[snow_notify_application]
 
     notify_app --> liveness[snow_livenessprobe_application]
 
     notify_server --> snow([snow-iac])
+    notify_resource --> snow
     notify_service --> snow
     notify_app --> snow
     liveness --> snow
@@ -50,7 +53,8 @@ flowchart LR
 | Job | Runs when | Needs |
 |---|---|---|
 | `implement_hetzner_types` | Always | — |
-| `snow_notify_server_or_resource` | `type == server` or `resource` | `implement_hetzner_types` |
+| `snow_notify_server` | `type == server` | `implement_hetzner_types` |
+| `snow_notify_resource` | `type == resource`, or any type that is not `server` / `docker_compose` / `docker_compose_app` | `implement_hetzner_types` |
 | `snow_notify_service` | `type == docker_compose` | `implement_hetzner_types` |
 | `snow_notify_application` | `type == docker_compose_app` | `implement_hetzner_types` |
 | `snow_livenessprobe_application` | `docker_compose_app` and `health_url != ''` | `snow_notify_application` |
@@ -66,12 +70,14 @@ Single job for all deployment types. **Exactly one** deployment action step runs
 ```
 checkout
   │
+  ├─► assign_resource
+  │
   ├─► get_resource_name              [conditional]
   │
   ├─► assign_host_to_expected_url    [conditional]
   │
-  └─► deployment action              [one of four paths, mutually exclusive]
-        ├─ server_ip          (type: server | resource)
+  └─► deployment action              [one of three paths]
+        ├─ server_ip          (type: server | resource | other non-compose)
         ├─ docker_compose     (type: docker_compose)
         └─ docker_compose_app  (type: docker_compose_app)
 ```
@@ -82,7 +88,13 @@ Checks out the **caller** repository (the repo that invoked this workflow).
 
 ---
 
-### Step 2 — `get_resource_name`
+### Step 2 — `assign_resource`
+
+If `inputs.resource` is empty, sets `RESOURCE` to `inputs.type` so they have the same value. Output `steps.assign_resource.outputs.resource` is passed to `server-resource`.
+
+---
+
+### Step 3 — `get_resource_name`
 
 **Condition:**
 
@@ -129,7 +141,7 @@ Authorization: Bearer {snow_token}
 
 ---
 
-### Step 3 — `assign_host_to_expected_url`
+### Step 4 — `assign_host_to_expected_url`
 
 **Condition:**
 
@@ -158,22 +170,28 @@ flowchart TD
 
 ---
 
-### Step 4 — Deployment action (type dispatch)
+### Step 5 — Deployment action (type dispatch)
 
 ```mermaid
 flowchart TD
     gate{inputs.type?}
-    gate -->|server or resource| server[actions/server\n→ server_ip]
+    gate -->|server, resource or other| server[actions/server-resource\n→ server_ip]
     gate -->|docker_compose| dc[actions/docker-compose\n→ address, container_name]
     gate -->|docker_compose_app| dca[actions/docker-compose-app\n→ address, container_name]
 ```
 
 | `inputs.type` | Action | Key inputs passed |
 |---|---|---|
-| `server` | `actions/server` | Hetzner params, `hcloud_token`, SSH keys, secrets |
-| `resource` | `actions/server` | Same as `server` |
+| `server` | `actions/server-resource` | Hetzner params, `hcloud_token`, `resource`, `type_values`, `state_values`, `s3_bucket_state`, SSH keys |
+| `resource` or other non-compose | `actions/server-resource` | Same as `server` |
 | `docker_compose` | `actions/docker-compose` | `host`, `expected_url`, SSH keys, secrets |
 | `docker_compose_app` | `actions/docker-compose-app` | Same as `docker_compose` + Docker cleanup |
+
+**Condition for `server-resource`:**
+
+```yaml
+inputs.type == 'server' || inputs.type == 'resource' || (inputs.type != 'docker_compose' && inputs.type != 'docker_compose_app')
+```
 
 **Host and URL passed to docker compose actions:**
 
@@ -190,7 +208,7 @@ Forwarded to workflow-level outputs and consumed by notify jobs:
 
 | Job output | Source step | Populated when |
 |---|---|---|
-| `server_ip` | `steps.server_ip` | `type: server` or `resource` |
+| `server_ip` | `steps.server_ip` | `type: server`, `resource`, or other non-compose |
 | `address` | `steps.docker_compose` **\|\|** `steps.docker_compose_app` | `type: docker_compose` or `docker_compose_app` |
 | `container_name` | `steps.docker_compose` **\|\|** `steps.docker_compose_app` | `type: docker_compose` or `docker_compose_app` |
 
@@ -214,9 +232,14 @@ snow-monkeys-modules/snow-iac/.github/workflows/main.yml@main
 
 ```mermaid
 flowchart TD
-    subgraph server_path [type: server or resource]
-        S1[implement_hetzner_types] --> S2[snow_notify_server_or_resource]
+    subgraph server_path [type: server]
+        S1[implement_hetzner_types] --> S2[snow_notify_server]
         S2 --> S3[workflow_type: notify\ntype: CLUSTER\nurl: server_ip]
+    end
+
+    subgraph resource_path [type: resource or other]
+        R1[implement_hetzner_types] --> R2[snow_notify_resource]
+        R2 --> R3[workflow_type: notify\ntype: RESOURCE\nurl: server_ip]
     end
 
     subgraph service_path [type: docker_compose]
@@ -246,14 +269,21 @@ url: ${{ needs.implement_hetzner_types.outputs.address != '' && needs.implement_
 
 ## End-to-end paths
 
-### Path A — `type: server` or `resource`
+### Path A — `type: server`, `resource`, or other non-compose
 
 ```
 checkout
-  → server action (Terraform provision)
-  → snow_notify_server_or_resource (CLUSTER, url = server_ip)
+  → assign_resource
+  → server-resource action
+       assign TF_STATE_BUCKET / TF_STATE_KEY_PREFIX
+       write env_values + type_values + state_values (.env and TF_VAR_*)
+       terraform init (-backend=false or bucket/key/region/encrypt)
+       plan / apply (or destroy)
+  → snow_notify_server (CLUSTER) or snow_notify_resource (RESOURCE)
   → output: server_ip
 ```
+
+`TF_STATE_KEY_PREFIX` is `{name}/{git_type}/{actor_id}/{sha}`. `region` and `encrypt` come from `state_values`.
 
 ### Path B — `type: docker_compose`
 
@@ -296,19 +326,20 @@ Unset outputs are empty strings for paths that do not produce them.
 
 | Decision | Driver |
 |---|---|
+| Fill empty `resource` | `assign_resource` copies `type` |
 | Run host resolution | `type` is compose + `host` not empty |
 | Run expected_url normalization | `expected_url` not empty |
 | Which deployment action | `inputs.type` |
 | Which notify job | `inputs.type` |
 | Run liveness probe | `type == docker_compose_app` + `health_url != ''` |
-| Snow resource kind | `CLUSTER` / `SERVICE` / `APPLICATION` |
+| Terraform remote backend | `s3_bucket_state` set; key from `name` / `git_type` / actor / sha |
+| Snow resource kind | `CLUSTER` / `RESOURCE` / `SERVICE` / `APPLICATION` |
 
 ---
 
 ## Related docs
 
 - [INPUTS_OUTPUTS.md](INPUTS_OUTPUTS.md) — inputs, secrets, and outputs reference
-- [INTERNAL.md](INTERNAL.md) — composite action internals, security notes
 - [NAMING.md](NAMING.md) — snake_case / camelCase conventions
 - [README.md](../README.md) — Hetzner server options and quick start
 - [CLAUDE.md](../CLAUDE.md) — maintainer editing rules

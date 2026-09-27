@@ -217,7 +217,7 @@ runs:
         if [ -z "$S3_BUCKET_STATE" ]; then
           terraform init -backend=false
         else
-          terraform init -backend-config="bucket=${TF_STATE_BUCKET}" -backend-config="key=${TF_STATE_KEY_PREFIX}" -backend-config="region=${TF_STATE_REGION}" -backend-config="encrypt=${TF_STATE_ENCRYPT}"
+          terraform init -reconfigure -backend-config="bucket=${TF_STATE_BUCKET}" -backend-config="key=${TF_STATE_KEY_PREFIX}" -backend-config="region=${TF_STATE_REGION}" -backend-config="encrypt=${TF_STATE_ENCRYPT}"
         fi
         echo "------------ plan ------------"
         terraform plan
@@ -318,7 +318,7 @@ runs:
         if [ -z "$S3_BUCKET_STATE" ]; then
           terraform init -backend=false
         else
-          terraform init -backend-config="bucket=${TF_STATE_BUCKET}" -backend-config="key=${TF_STATE_KEY_PREFIX}" -backend-config="region=${TF_STATE_REGION}" -backend-config="encrypt=${TF_STATE_ENCRYPT}"
+          terraform init -reconfigure -backend-config="bucket=${TF_STATE_BUCKET}" -backend-config="key=${TF_STATE_KEY_PREFIX}" -backend-config="region=${TF_STATE_REGION}" -backend-config="encrypt=${TF_STATE_ENCRYPT}"
         fi
         echo "------------ destroy 1 ------------"
         terraform destroy -auto-approve
@@ -350,7 +350,7 @@ runs:
         if [ -z "$S3_BUCKET_STATE" ]; then
           terraform init -backend=false
         else
-          terraform init -backend-config="bucket=${TF_STATE_BUCKET}" -backend-config="key=${TF_STATE_KEY_PREFIX}" -backend-config="region=${TF_STATE_REGION}" -backend-config="encrypt=${TF_STATE_ENCRYPT}"
+          terraform init -reconfigure -backend-config="bucket=${TF_STATE_BUCKET}" -backend-config="key=${TF_STATE_KEY_PREFIX}" -backend-config="region=${TF_STATE_REGION}" -backend-config="encrypt=${TF_STATE_ENCRYPT}"
         fi
         echo "------------ destroy 1 ------------"
         terraform destroy -auto-approve
