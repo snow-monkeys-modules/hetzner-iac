@@ -206,22 +206,13 @@ runs:
         TYPE: ${{ inputs.type }}
         S3_BUCKET_STATE: ${{ inputs.s3_bucket_state }}
         TF_STATE_BUCKET: ${{ inputs.s3_bucket_state }}
-        STATE_VALUES: ${{ inputs.state_values }}
       run: |
         echo "Create Hetzner Server/Resource"
         cd iac-terraform/v1/modules/dev/hetzner/$RESOURCE
         echo "path: iac-terraform/v1/modules/dev/hetzner/$RESOURCE"
         pwd
-        TF_STATE_REGION=""
-        while IFS= read -r line || [ -n "$line" ]; do
-          KEY="${line%%=*}"
-          VALUE="${line#*=}"
-          KEY="${KEY//[[:space:]]/}"
-          VALUE="${VALUE//[[:space:]\\]/}"
-          if [ "$KEY" = "region" ] || [ "$KEY" = "TF_VAR_region" ]; then
-            TF_STATE_REGION="$VALUE"
-          fi
-        done <<< "$STATE_VALUES"
+        TF_STATE_REGION="${TF_VAR_region:-}"
+        TF_STATE_REGION="${TF_STATE_REGION//[[:space:]\\]/}"
         export AWS_REGION="$TF_STATE_REGION"
         export AWS_DEFAULT_REGION="$TF_STATE_REGION"
         echo "------------ init ------------"
@@ -336,21 +327,12 @@ runs:
         TF_VAR_ssh_public_key: ${{ inputs.ssh_public_key }}
         S3_BUCKET_STATE: ${{ inputs.s3_bucket_state }}
         TF_STATE_BUCKET: ${{ inputs.s3_bucket_state }}
-        STATE_VALUES: ${{ inputs.state_values }}
       run: |
         sleep 15
         echo "Destroying Hetzner Server for test"
         cd iac-terraform/v1/modules/dev/hetzner/$RESOURCE
-        TF_STATE_REGION=""
-        while IFS= read -r line || [ -n "$line" ]; do
-          KEY="${line%%=*}"
-          VALUE="${line#*=}"
-          KEY="${KEY//[[:space:]]/}"
-          VALUE="${VALUE//[[:space:]\\]/}"
-          if [ "$KEY" = "region" ] || [ "$KEY" = "TF_VAR_region" ]; then
-            TF_STATE_REGION="$VALUE"
-          fi
-        done <<< "$STATE_VALUES"
+        TF_STATE_REGION="${TF_VAR_region:-}"
+        TF_STATE_REGION="${TF_STATE_REGION//[[:space:]\\]/}"
         export AWS_REGION="$TF_STATE_REGION"
         export AWS_DEFAULT_REGION="$TF_STATE_REGION"
         echo "------------ init ------------"
@@ -392,20 +374,11 @@ runs:
         TF_VAR_ssh_public_key: ${{ inputs.ssh_public_key }}
         S3_BUCKET_STATE: ${{ inputs.s3_bucket_state }}
         TF_STATE_BUCKET: ${{ inputs.s3_bucket_state }}
-        STATE_VALUES: ${{ inputs.state_values }}
       run: |
         echo "Destroying Hetzner Server"
         cd iac-terraform/v1/modules/dev/hetzner/$RESOURCE
-        TF_STATE_REGION=""
-        while IFS= read -r line || [ -n "$line" ]; do
-          KEY="${line%%=*}"
-          VALUE="${line#*=}"
-          KEY="${KEY//[[:space:]]/}"
-          VALUE="${VALUE//[[:space:]\\]/}"
-          if [ "$KEY" = "region" ] || [ "$KEY" = "TF_VAR_region" ]; then
-            TF_STATE_REGION="$VALUE"
-          fi
-        done <<< "$STATE_VALUES"
+        TF_STATE_REGION="${TF_VAR_region:-}"
+        TF_STATE_REGION="${TF_STATE_REGION//[[:space:]\\]/}"
         export AWS_REGION="$TF_STATE_REGION"
         export AWS_DEFAULT_REGION="$TF_STATE_REGION"
         echo "------------ init ------------"
