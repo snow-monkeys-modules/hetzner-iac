@@ -99,6 +99,10 @@ on:
     secrets:
       hcloud_token:        # required for type: server | resource
         required: false
+      aws_access_key_id:   # required when s3_bucket_state is set
+        required: false
+      aws_secret_access_key:
+        required: false
       ssh_public_key:      # required for all deployment types
         required: false
       ssh_private_key:
@@ -234,6 +238,8 @@ jobs:
           destroy: ${{ inputs.destroy }}
           enable_generate_ssh_key: ${{ inputs.enable_generate_ssh_key }}
           hcloud_token: ${{ secrets.hcloud_token }}
+          aws_access_key_id: ${{ secrets.aws_access_key_id }}
+          aws_secret_access_key: ${{ secrets.aws_secret_access_key }}
           ssh_public_key: ${{ secrets.ssh_public_key }}
           ssh_private_key: ${{ secrets.ssh_private_key }}
           snow_github_token: ${{ secrets.snow_github_token }}

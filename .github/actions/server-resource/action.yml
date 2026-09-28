@@ -51,6 +51,14 @@ inputs:
     description: 'Hetzner Cloud API token'
     required: false
     default: ''
+  aws_access_key_id:
+    description: 'AWS access key ID for the S3 Terraform backend'
+    required: false
+    default: ''
+  aws_secret_access_key:
+    description: 'AWS secret access key for the S3 Terraform backend'
+    required: false
+    default: ''
   ssh_public_key:
     description: 'SSH public key'
     required: false
@@ -197,6 +205,8 @@ runs:
       if: ${{ inputs.destroy == 'false' }}
       env:
         TF_VAR_hcloud_token: ${{ inputs.hcloud_token }}
+        AWS_ACCESS_KEY_ID: ${{ inputs.aws_access_key_id }}
+        AWS_SECRET_ACCESS_KEY: ${{ inputs.aws_secret_access_key }}
         TF_VAR_name: ${{ inputs.name }}
         TF_VAR_server_type: ${{ inputs.server_type }}
         TF_VAR_image: ${{ inputs.image }}
@@ -325,6 +335,8 @@ runs:
       env:
         RESOURCE: ${{ inputs.resource }}
         TF_VAR_hcloud_token: ${{ inputs.hcloud_token }}
+        AWS_ACCESS_KEY_ID: ${{ inputs.aws_access_key_id }}
+        AWS_SECRET_ACCESS_KEY: ${{ inputs.aws_secret_access_key }}
         TF_VAR_name: ${{ inputs.name }}
         TF_VAR_server_type: ${{ inputs.server_type }}
         TF_VAR_image: ${{ inputs.image }}
@@ -377,6 +389,8 @@ runs:
       env:
         RESOURCE: ${{ inputs.resource }}
         TF_VAR_hcloud_token: ${{ inputs.hcloud_token }}
+        AWS_ACCESS_KEY_ID: ${{ inputs.aws_access_key_id }}
+        AWS_SECRET_ACCESS_KEY: ${{ inputs.aws_secret_access_key }}
         TF_VAR_name: ${{ inputs.name }}
         TF_VAR_server_type: ${{ inputs.server_type }}
         TF_VAR_image: ${{ inputs.image }}
