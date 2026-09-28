@@ -129,6 +129,31 @@ runs:
       run: |
         echo "TF_STATE_KEY_PREFIX=${NAME}/${GIT_TYPE}/${ACTOR_ID}/${SHA}" >> "$GITHUB_ENV"
 
+    # Reads region from state_values (e.g. region=us-east-2) into TF_STATE_REGION for the S3 backend.
+    - name: Assign TF_STATE_REGION
+      id: assign_tf_state_region
+      shell: bash
+      env:
+        STATE_VALUES: ${{ inputs.state_values }}
+      run: |
+        TF_STATE_REGION=""
+        while IFS= read -r line || [ -n "$line" ]; do
+          line="${line%$'\r'}"
+          [ -z "$line" ] && continue
+          [[ "$line" == \#* ]] && continue
+          KEY="${line%%=*}"
+          VALUE="${line#*=}"
+          KEY="${KEY#"${KEY%%[![:space:]]*}"}"
+          KEY="${KEY%"${KEY##*[![:space:]]}"}"
+          VALUE="${VALUE#"${VALUE%%[![:space:]]*}"}"
+          VALUE="${VALUE%"${VALUE##*[![:space:]]}"}"
+          if [ "$KEY" = "region" ]; then
+            TF_STATE_REGION="$VALUE"
+          fi
+        done <<< "$STATE_VALUES"
+        echo "TF_STATE_REGION: $TF_STATE_REGION"
+        echo "TF_STATE_REGION=$TF_STATE_REGION" >> "$GITHUB_ENV"
+
     # Clones the private Terraform module repo using the Snow GitHub token.
     # The Terraform module lives at iac-terraform/v1/modules/dev/hetzner/$RESOURCE.
     - name: 1. Clone snow hetzner $RESOURCE/$TYPE repo
@@ -185,16 +210,6 @@ runs:
             echo "$line" >> "$GITHUB_ENV"
           fi
         done < "$ENV_FILE"
-        while IFS= read -r line || [ -n "$line" ]; do
-          [ -z "$line" ] && continue
-          [[ "$line" == \#* ]] && continue
-          KEY="${line%%=*}"
-          VALUE="${line#*=}"
-          case "$KEY" in
-            region|TF_VAR_region) echo "TF_STATE_REGION=$VALUE" >> "$GITHUB_ENV" ;;
-            encrypt|TF_VAR_encrypt) echo "TF_STATE_ENCRYPT=$VALUE" >> "$GITHUB_ENV" ;;
-          esac
-        done <<< "$STATE_VALUES"
 
     # Provisions the Hetzner server/resource via Terraform.
     # Server/Resource parameters are passed as TF_VAR_* env vars to avoid inline expression injection.
