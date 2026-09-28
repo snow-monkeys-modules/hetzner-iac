@@ -147,11 +147,13 @@ runs:
           KEY="${KEY%"${KEY##*[![:space:]]}"}"
           VALUE="${VALUE#"${VALUE%%[![:space:]]*}"}"
           VALUE="${VALUE%"${VALUE##*[![:space:]]}"}"
-          if [ "$KEY" = "region" ]; then
+          KEY="$(printf '%s' "$KEY" | tr '[:upper:]' '[:lower:]')"
+          if [ "$KEY" = "region" ] || [ "$KEY" = "tf_var_region" ]; then
             TF_STATE_REGION="$VALUE"
           fi
         done <<< "$STATE_VALUES"
         echo "TF_STATE_REGION: $TF_STATE_REGION"
+        echo "region=$TF_STATE_REGION" >> "$GITHUB_OUTPUT"
         echo "TF_STATE_REGION=$TF_STATE_REGION" >> "$GITHUB_ENV"
 
     # Clones the private Terraform module repo using the Snow GitHub token.
@@ -231,6 +233,9 @@ runs:
         TYPE: ${{ inputs.type }}
         S3_BUCKET_STATE: ${{ inputs.s3_bucket_state }}
         TF_STATE_BUCKET: ${{ inputs.s3_bucket_state }}
+        TF_STATE_REGION: ${{ steps.assign_tf_state_region.outputs.region }}
+        AWS_REGION: ${{ steps.assign_tf_state_region.outputs.region }}
+        AWS_DEFAULT_REGION: ${{ steps.assign_tf_state_region.outputs.region }}
       run: |
         echo "Create Hetzner Server/Resource"
         cd iac-terraform/v1/modules/dev/hetzner/$RESOURCE
@@ -250,6 +255,7 @@ runs:
         else
           echo "conditional: S3_BUCKET_STATE is set"
           echo "S3_BUCKET_STATE=$S3_BUCKET_STATE"
+          echo "TF_STATE_REGION=$TF_STATE_REGION"
           terraform init -reconfigure -backend-config="bucket=${TF_STATE_BUCKET}" -backend-config="key=${TF_STATE_KEY_PREFIX}" -backend-config="region=${TF_STATE_REGION}" -backend-config="encrypt=true"
           echo "------------ plan ------------"
           terraform plan
@@ -343,6 +349,9 @@ runs:
         TF_VAR_ssh_public_key: ${{ inputs.ssh_public_key }}
         S3_BUCKET_STATE: ${{ inputs.s3_bucket_state }}
         TF_STATE_BUCKET: ${{ inputs.s3_bucket_state }}
+        TF_STATE_REGION: ${{ steps.assign_tf_state_region.outputs.region }}
+        AWS_REGION: ${{ steps.assign_tf_state_region.outputs.region }}
+        AWS_DEFAULT_REGION: ${{ steps.assign_tf_state_region.outputs.region }}
       run: |
         sleep 15
         echo "Destroying Hetzner Server for test"
@@ -356,6 +365,7 @@ runs:
         else
           echo "conditional: S3_BUCKET_STATE is set"
           echo "S3_BUCKET_STATE=$S3_BUCKET_STATE"
+          echo "TF_STATE_REGION=$TF_STATE_REGION"
           terraform init -reconfigure -backend-config="bucket=${TF_STATE_BUCKET}" -backend-config="key=${TF_STATE_KEY_PREFIX}" -backend-config="region=${TF_STATE_REGION}" -backend-config="encrypt=true"
         fi
         echo "------------ destroy 1 ------------"
@@ -381,6 +391,9 @@ runs:
         TF_VAR_ssh_public_key: ${{ inputs.ssh_public_key }}
         S3_BUCKET_STATE: ${{ inputs.s3_bucket_state }}
         TF_STATE_BUCKET: ${{ inputs.s3_bucket_state }}
+        TF_STATE_REGION: ${{ steps.assign_tf_state_region.outputs.region }}
+        AWS_REGION: ${{ steps.assign_tf_state_region.outputs.region }}
+        AWS_DEFAULT_REGION: ${{ steps.assign_tf_state_region.outputs.region }}
       run: |
         echo "Destroying Hetzner Server"
         cd iac-terraform/v1/modules/dev/hetzner/$RESOURCE
@@ -393,6 +406,7 @@ runs:
         else
           echo "conditional: S3_BUCKET_STATE is set"
           echo "S3_BUCKET_STATE=$S3_BUCKET_STATE"
+          echo "TF_STATE_REGION=$TF_STATE_REGION"
           terraform init -reconfigure -backend-config="bucket=${TF_STATE_BUCKET}" -backend-config="key=${TF_STATE_KEY_PREFIX}" -backend-config="region=${TF_STATE_REGION}" -backend-config="encrypt=true"
         fi
         echo "------------ destroy 1 ------------"
