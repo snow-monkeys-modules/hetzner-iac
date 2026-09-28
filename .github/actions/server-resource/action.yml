@@ -233,9 +233,7 @@ runs:
         TYPE: ${{ inputs.type }}
         S3_BUCKET_STATE: ${{ inputs.s3_bucket_state }}
         TF_STATE_BUCKET: ${{ inputs.s3_bucket_state }}
-        TF_STATE_REGION: ${{ steps.assign_tf_state_region.outputs.region }}
-        AWS_REGION: ${{ steps.assign_tf_state_region.outputs.region }}
-        AWS_DEFAULT_REGION: ${{ steps.assign_tf_state_region.outputs.region }}
+        STATE_VALUES: ${{ inputs.state_values }}
       run: |
         echo "Create Hetzner Server/Resource"
         cd iac-terraform/v1/modules/dev/hetzner/$RESOURCE
@@ -255,7 +253,13 @@ runs:
         else
           echo "conditional: S3_BUCKET_STATE is set"
           echo "S3_BUCKET_STATE=$S3_BUCKET_STATE"
+          TF_STATE_REGION=$(printf '%s\n' "$STATE_VALUES" | tr -d '\r' | sed -n 's/^[[:space:]]*[Rr][Ee][Gg][Ii][Oo][Nn][[:space:]]*=[[:space:]]*//p' | head -n 1 | sed 's/[[:space:]]*$//')
+          if [ -z "$TF_STATE_REGION" ]; then
+            TF_STATE_REGION="$TF_VAR_region"
+          fi
           echo "TF_STATE_REGION=$TF_STATE_REGION"
+          export AWS_REGION="$TF_STATE_REGION"
+          export AWS_DEFAULT_REGION="$TF_STATE_REGION"
           terraform init -reconfigure -backend-config="bucket=${TF_STATE_BUCKET}" -backend-config="key=${TF_STATE_KEY_PREFIX}" -backend-config="region=${TF_STATE_REGION}" -backend-config="encrypt=true"
           echo "------------ plan ------------"
           terraform plan
@@ -349,9 +353,7 @@ runs:
         TF_VAR_ssh_public_key: ${{ inputs.ssh_public_key }}
         S3_BUCKET_STATE: ${{ inputs.s3_bucket_state }}
         TF_STATE_BUCKET: ${{ inputs.s3_bucket_state }}
-        TF_STATE_REGION: ${{ steps.assign_tf_state_region.outputs.region }}
-        AWS_REGION: ${{ steps.assign_tf_state_region.outputs.region }}
-        AWS_DEFAULT_REGION: ${{ steps.assign_tf_state_region.outputs.region }}
+        STATE_VALUES: ${{ inputs.state_values }}
       run: |
         sleep 15
         echo "Destroying Hetzner Server for test"
@@ -365,7 +367,13 @@ runs:
         else
           echo "conditional: S3_BUCKET_STATE is set"
           echo "S3_BUCKET_STATE=$S3_BUCKET_STATE"
+          TF_STATE_REGION=$(printf '%s\n' "$STATE_VALUES" | tr -d '\r' | sed -n 's/^[[:space:]]*[Rr][Ee][Gg][Ii][Oo][Nn][[:space:]]*=[[:space:]]*//p' | head -n 1 | sed 's/[[:space:]]*$//')
+          if [ -z "$TF_STATE_REGION" ]; then
+            TF_STATE_REGION="$TF_VAR_region"
+          fi
           echo "TF_STATE_REGION=$TF_STATE_REGION"
+          export AWS_REGION="$TF_STATE_REGION"
+          export AWS_DEFAULT_REGION="$TF_STATE_REGION"
           terraform init -reconfigure -backend-config="bucket=${TF_STATE_BUCKET}" -backend-config="key=${TF_STATE_KEY_PREFIX}" -backend-config="region=${TF_STATE_REGION}" -backend-config="encrypt=true"
         fi
         echo "------------ destroy 1 ------------"
@@ -391,9 +399,7 @@ runs:
         TF_VAR_ssh_public_key: ${{ inputs.ssh_public_key }}
         S3_BUCKET_STATE: ${{ inputs.s3_bucket_state }}
         TF_STATE_BUCKET: ${{ inputs.s3_bucket_state }}
-        TF_STATE_REGION: ${{ steps.assign_tf_state_region.outputs.region }}
-        AWS_REGION: ${{ steps.assign_tf_state_region.outputs.region }}
-        AWS_DEFAULT_REGION: ${{ steps.assign_tf_state_region.outputs.region }}
+        STATE_VALUES: ${{ inputs.state_values }}
       run: |
         echo "Destroying Hetzner Server"
         cd iac-terraform/v1/modules/dev/hetzner/$RESOURCE
@@ -406,7 +412,13 @@ runs:
         else
           echo "conditional: S3_BUCKET_STATE is set"
           echo "S3_BUCKET_STATE=$S3_BUCKET_STATE"
+          TF_STATE_REGION=$(printf '%s\n' "$STATE_VALUES" | tr -d '\r' | sed -n 's/^[[:space:]]*[Rr][Ee][Gg][Ii][Oo][Nn][[:space:]]*=[[:space:]]*//p' | head -n 1 | sed 's/[[:space:]]*$//')
+          if [ -z "$TF_STATE_REGION" ]; then
+            TF_STATE_REGION="$TF_VAR_region"
+          fi
           echo "TF_STATE_REGION=$TF_STATE_REGION"
+          export AWS_REGION="$TF_STATE_REGION"
+          export AWS_DEFAULT_REGION="$TF_STATE_REGION"
           terraform init -reconfigure -backend-config="bucket=${TF_STATE_BUCKET}" -backend-config="key=${TF_STATE_KEY_PREFIX}" -backend-config="region=${TF_STATE_REGION}" -backend-config="encrypt=true"
         fi
         echo "------------ destroy 1 ------------"
