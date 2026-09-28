@@ -129,33 +129,6 @@ runs:
       run: |
         echo "TF_STATE_KEY_PREFIX=${NAME}/${GIT_TYPE}/${ACTOR_ID}/${SHA}" >> "$GITHUB_ENV"
 
-    # Reads region from state_values (e.g. region=us-east-2) into TF_STATE_REGION for the S3 backend.
-    - name: Assign TF_STATE_REGION
-      id: assign_tf_state_region
-      shell: bash
-      env:
-        STATE_VALUES: ${{ inputs.state_values }}
-      run: |
-        TF_STATE_REGION=""
-        while IFS= read -r line || [ -n "$line" ]; do
-          line="${line%$'\r'}"
-          [ -z "$line" ] && continue
-          [[ "$line" == \#* ]] && continue
-          KEY="${line%%=*}"
-          VALUE="${line#*=}"
-          KEY="${KEY#"${KEY%%[![:space:]]*}"}"
-          KEY="${KEY%"${KEY##*[![:space:]]}"}"
-          VALUE="${VALUE#"${VALUE%%[![:space:]]*}"}"
-          VALUE="${VALUE%"${VALUE##*[![:space:]]}"}"
-          KEY="$(printf '%s' "$KEY" | tr '[:upper:]' '[:lower:]')"
-          if [ "$KEY" = "region" ] || [ "$KEY" = "tf_var_region" ]; then
-            TF_STATE_REGION="$VALUE"
-          fi
-        done <<< "$STATE_VALUES"
-        echo "TF_STATE_REGION: $TF_STATE_REGION"
-        echo "region=$TF_STATE_REGION" >> "$GITHUB_OUTPUT"
-        echo "TF_STATE_REGION=$TF_STATE_REGION" >> "$GITHUB_ENV"
-
     # Clones the private Terraform module repo using the Snow GitHub token.
     # The Terraform module lives at iac-terraform/v1/modules/dev/hetzner/$RESOURCE.
     - name: 1. Clone snow hetzner $RESOURCE/$TYPE repo
@@ -239,6 +212,18 @@ runs:
         cd iac-terraform/v1/modules/dev/hetzner/$RESOURCE
         echo "path: iac-terraform/v1/modules/dev/hetzner/$RESOURCE"
         pwd
+        TF_STATE_REGION=""
+        while IFS= read -r line || [ -n "$line" ]; do
+          KEY="${line%%=*}"
+          VALUE="${line#*=}"
+          KEY="${KEY//[[:space:]]/}"
+          VALUE="${VALUE//[[:space:]\\]/}"
+          if [ "$KEY" = "region" ] || [ "$KEY" = "TF_VAR_region" ]; then
+            TF_STATE_REGION="$VALUE"
+          fi
+        done <<< "$STATE_VALUES"
+        export AWS_REGION="$TF_STATE_REGION"
+        export AWS_DEFAULT_REGION="$TF_STATE_REGION"
         echo "------------ init ------------"
         if [ -z "$S3_BUCKET_STATE" ]; then
           echo "conditional: S3_BUCKET_STATE is empty"
@@ -253,13 +238,11 @@ runs:
         else
           echo "conditional: S3_BUCKET_STATE is set"
           echo "S3_BUCKET_STATE=$S3_BUCKET_STATE"
-          TF_STATE_REGION=$(printf '%s\n' "$STATE_VALUES" | tr -d '\r' | sed -n 's/^[[:space:]]*[Rr][Ee][Gg][Ii][Oo][Nn][[:space:]]*=[[:space:]]*//p' | head -n 1 | sed 's/[[:space:]]*$//')
-          if [ -z "$TF_STATE_REGION" ]; then
-            TF_STATE_REGION="$TF_VAR_region"
-          fi
           echo "TF_STATE_REGION=$TF_STATE_REGION"
-          export AWS_REGION="$TF_STATE_REGION"
-          export AWS_DEFAULT_REGION="$TF_STATE_REGION"
+          if [ -z "$TF_STATE_REGION" ]; then
+            echo "::error::state_values must contain region=<aws-region> when s3_bucket_state is set"
+            exit 1
+          fi
           terraform init -reconfigure -backend-config="bucket=${TF_STATE_BUCKET}" -backend-config="key=${TF_STATE_KEY_PREFIX}" -backend-config="region=${TF_STATE_REGION}" -backend-config="encrypt=true"
           echo "------------ plan ------------"
           terraform plan
@@ -358,6 +341,18 @@ runs:
         sleep 15
         echo "Destroying Hetzner Server for test"
         cd iac-terraform/v1/modules/dev/hetzner/$RESOURCE
+        TF_STATE_REGION=""
+        while IFS= read -r line || [ -n "$line" ]; do
+          KEY="${line%%=*}"
+          VALUE="${line#*=}"
+          KEY="${KEY//[[:space:]]/}"
+          VALUE="${VALUE//[[:space:]\\]/}"
+          if [ "$KEY" = "region" ] || [ "$KEY" = "TF_VAR_region" ]; then
+            TF_STATE_REGION="$VALUE"
+          fi
+        done <<< "$STATE_VALUES"
+        export AWS_REGION="$TF_STATE_REGION"
+        export AWS_DEFAULT_REGION="$TF_STATE_REGION"
         echo "------------ init ------------"
         if [ -z "$S3_BUCKET_STATE" ]; then
           echo "conditional: S3_BUCKET_STATE is empty"
@@ -367,13 +362,11 @@ runs:
         else
           echo "conditional: S3_BUCKET_STATE is set"
           echo "S3_BUCKET_STATE=$S3_BUCKET_STATE"
-          TF_STATE_REGION=$(printf '%s\n' "$STATE_VALUES" | tr -d '\r' | sed -n 's/^[[:space:]]*[Rr][Ee][Gg][Ii][Oo][Nn][[:space:]]*=[[:space:]]*//p' | head -n 1 | sed 's/[[:space:]]*$//')
-          if [ -z "$TF_STATE_REGION" ]; then
-            TF_STATE_REGION="$TF_VAR_region"
-          fi
           echo "TF_STATE_REGION=$TF_STATE_REGION"
-          export AWS_REGION="$TF_STATE_REGION"
-          export AWS_DEFAULT_REGION="$TF_STATE_REGION"
+          if [ -z "$TF_STATE_REGION" ]; then
+            echo "::error::state_values must contain region=<aws-region> when s3_bucket_state is set"
+            exit 1
+          fi
           terraform init -reconfigure -backend-config="bucket=${TF_STATE_BUCKET}" -backend-config="key=${TF_STATE_KEY_PREFIX}" -backend-config="region=${TF_STATE_REGION}" -backend-config="encrypt=true"
         fi
         echo "------------ destroy 1 ------------"
@@ -403,6 +396,18 @@ runs:
       run: |
         echo "Destroying Hetzner Server"
         cd iac-terraform/v1/modules/dev/hetzner/$RESOURCE
+        TF_STATE_REGION=""
+        while IFS= read -r line || [ -n "$line" ]; do
+          KEY="${line%%=*}"
+          VALUE="${line#*=}"
+          KEY="${KEY//[[:space:]]/}"
+          VALUE="${VALUE//[[:space:]\\]/}"
+          if [ "$KEY" = "region" ] || [ "$KEY" = "TF_VAR_region" ]; then
+            TF_STATE_REGION="$VALUE"
+          fi
+        done <<< "$STATE_VALUES"
+        export AWS_REGION="$TF_STATE_REGION"
+        export AWS_DEFAULT_REGION="$TF_STATE_REGION"
         echo "------------ init ------------"
         if [ -z "$S3_BUCKET_STATE" ]; then
           echo "conditional: S3_BUCKET_STATE is empty"
@@ -412,13 +417,11 @@ runs:
         else
           echo "conditional: S3_BUCKET_STATE is set"
           echo "S3_BUCKET_STATE=$S3_BUCKET_STATE"
-          TF_STATE_REGION=$(printf '%s\n' "$STATE_VALUES" | tr -d '\r' | sed -n 's/^[[:space:]]*[Rr][Ee][Gg][Ii][Oo][Nn][[:space:]]*=[[:space:]]*//p' | head -n 1 | sed 's/[[:space:]]*$//')
-          if [ -z "$TF_STATE_REGION" ]; then
-            TF_STATE_REGION="$TF_VAR_region"
-          fi
           echo "TF_STATE_REGION=$TF_STATE_REGION"
-          export AWS_REGION="$TF_STATE_REGION"
-          export AWS_DEFAULT_REGION="$TF_STATE_REGION"
+          if [ -z "$TF_STATE_REGION" ]; then
+            echo "::error::state_values must contain region=<aws-region> when s3_bucket_state is set"
+            exit 1
+          fi
           terraform init -reconfigure -backend-config="bucket=${TF_STATE_BUCKET}" -backend-config="key=${TF_STATE_KEY_PREFIX}" -backend-config="region=${TF_STATE_REGION}" -backend-config="encrypt=true"
         fi
         echo "------------ destroy 1 ------------"
