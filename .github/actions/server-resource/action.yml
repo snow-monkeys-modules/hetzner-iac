@@ -211,8 +211,13 @@ runs:
         cd iac-terraform/v1/modules/dev/hetzner/$RESOURCE
         echo "path: iac-terraform/v1/modules/dev/hetzner/$RESOURCE"
         pwd
-        TF_STATE_REGION="${TF_VAR_region:-}"
-        TF_STATE_REGION="${TF_STATE_REGION//[[:space:]\\]/}"
+        TF_STATE_REGION=""
+        while IFS='=' read -r KEY VALUE || [ -n "$KEY" ]; do
+          KEY="${KEY//[[:space:]]/}"
+          if [ "$KEY" = "region" ] || [ "$KEY" = "TF_VAR_region" ]; then
+            TF_STATE_REGION="${VALUE//[[:space:]\\]/}"
+          fi
+        done < .env
         export AWS_REGION="$TF_STATE_REGION"
         export AWS_DEFAULT_REGION="$TF_STATE_REGION"
         echo "------------ init ------------"
@@ -331,8 +336,13 @@ runs:
         sleep 15
         echo "Destroying Hetzner Server for test"
         cd iac-terraform/v1/modules/dev/hetzner/$RESOURCE
-        TF_STATE_REGION="${TF_VAR_region:-}"
-        TF_STATE_REGION="${TF_STATE_REGION//[[:space:]\\]/}"
+        TF_STATE_REGION=""
+        while IFS='=' read -r KEY VALUE || [ -n "$KEY" ]; do
+          KEY="${KEY//[[:space:]]/}"
+          if [ "$KEY" = "region" ] || [ "$KEY" = "TF_VAR_region" ]; then
+            TF_STATE_REGION="${VALUE//[[:space:]\\]/}"
+          fi
+        done < .env
         export AWS_REGION="$TF_STATE_REGION"
         export AWS_DEFAULT_REGION="$TF_STATE_REGION"
         echo "------------ init ------------"
@@ -377,8 +387,13 @@ runs:
       run: |
         echo "Destroying Hetzner Server"
         cd iac-terraform/v1/modules/dev/hetzner/$RESOURCE
-        TF_STATE_REGION="${TF_VAR_region:-}"
-        TF_STATE_REGION="${TF_STATE_REGION//[[:space:]\\]/}"
+        TF_STATE_REGION=""
+        while IFS='=' read -r KEY VALUE || [ -n "$KEY" ]; do
+          KEY="${KEY//[[:space:]]/}"
+          if [ "$KEY" = "region" ] || [ "$KEY" = "TF_VAR_region" ]; then
+            TF_STATE_REGION="${VALUE//[[:space:]\\]/}"
+          fi
+        done < .env
         export AWS_REGION="$TF_STATE_REGION"
         export AWS_DEFAULT_REGION="$TF_STATE_REGION"
         echo "------------ init ------------"
