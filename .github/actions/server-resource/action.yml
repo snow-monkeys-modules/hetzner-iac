@@ -100,10 +100,16 @@ runs:
         TYPE: ${{ inputs.type }}
         RESOURCE: ${{ inputs.resource }}
         S3_BUCKET_STATE: ${{ inputs.s3_bucket_state }}
+        TYPE_VALUES: ${{ inputs.type_values }}
+        STATE_VALUES: ${{ inputs.state_values }}
       run: |
         echo "type: $TYPE"
         echo "resource: $RESOURCE"
         echo "s3_bucket_state: $S3_BUCKET_STATE"
+        echo "type_values:"
+        echo "$TYPE_VALUES"
+        echo "state_values:"
+        echo "$STATE_VALUES"
 
     - name: Assign TF_STATE_BUCKET
       shell: bash
@@ -229,7 +235,7 @@ runs:
         else
           echo "conditional: S3_BUCKET_STATE is set"
           echo "S3_BUCKET_STATE=$S3_BUCKET_STATE"
-          terraform init -reconfigure -backend-config="bucket=${TF_STATE_BUCKET}" -backend-config="key=${TF_STATE_KEY_PREFIX}" -backend-config="region=${TF_STATE_REGION}" -backend-config="encrypt=${TF_STATE_ENCRYPT}"
+          terraform init -reconfigure -backend-config="bucket=${TF_STATE_BUCKET}" -backend-config="key=${TF_STATE_KEY_PREFIX}" -backend-config="region=${TF_STATE_REGION}" -backend-config="encrypt=true"
           echo "------------ plan ------------"
           terraform plan
           echo "------------ apply ------------"
@@ -335,7 +341,7 @@ runs:
         else
           echo "conditional: S3_BUCKET_STATE is set"
           echo "S3_BUCKET_STATE=$S3_BUCKET_STATE"
-          terraform init -reconfigure -backend-config="bucket=${TF_STATE_BUCKET}" -backend-config="key=${TF_STATE_KEY_PREFIX}" -backend-config="region=${TF_STATE_REGION}" -backend-config="encrypt=${TF_STATE_ENCRYPT}"
+          terraform init -reconfigure -backend-config="bucket=${TF_STATE_BUCKET}" -backend-config="key=${TF_STATE_KEY_PREFIX}" -backend-config="region=${TF_STATE_REGION}" -backend-config="encrypt=true"
         fi
         echo "------------ destroy 1 ------------"
         terraform destroy -auto-approve
@@ -372,7 +378,7 @@ runs:
         else
           echo "conditional: S3_BUCKET_STATE is set"
           echo "S3_BUCKET_STATE=$S3_BUCKET_STATE"
-          terraform init -reconfigure -backend-config="bucket=${TF_STATE_BUCKET}" -backend-config="key=${TF_STATE_KEY_PREFIX}" -backend-config="region=${TF_STATE_REGION}" -backend-config="encrypt=${TF_STATE_ENCRYPT}"
+          terraform init -reconfigure -backend-config="bucket=${TF_STATE_BUCKET}" -backend-config="key=${TF_STATE_KEY_PREFIX}" -backend-config="region=${TF_STATE_REGION}" -backend-config="encrypt=true"
         fi
         echo "------------ destroy 1 ------------"
         terraform destroy -auto-approve
