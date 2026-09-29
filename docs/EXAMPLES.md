@@ -87,9 +87,10 @@ jobs:
       s3_bucket_state: my-tf-state
       state_values: |
         region=us-east-1
-        encrypt=true
     secrets:
       hcloud_token: ${{ secrets.HCLOUD_TOKEN }}
+      aws_access_key_id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+      aws_secret_access_key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
       ssh_public_key: ${{ secrets.SSH_PUBLIC_KEY }}
       ssh_private_key: ${{ secrets.SSH_PRIVATE_KEY }}
       snow_github_token: ${{ secrets.SNOW_GITHUB_TOKEN }}
@@ -135,7 +136,7 @@ jobs:
 
 If `resource` is empty, `assign_resource` copies `type` so they match.
 
-Optional remote state: set `s3_bucket_state` and pass `region` / `encrypt` in `state_values`. The state key is `{name}/{git_type}/{actor_id}/{sha}`. Empty `s3_bucket_state` uses `terraform init -backend=false`.
+Optional remote state: set `s3_bucket_state`, pass `region` in `state_values`, and pass the AWS key secrets. The state key is `{name}/{git_type}/{actor_id}/{sha}`. `encrypt` is always `true`. Empty `s3_bucket_state` removes `backend.tf` and runs `terraform init`.
 
 ---
 

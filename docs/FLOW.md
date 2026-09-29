@@ -277,13 +277,13 @@ checkout
   → server-resource action
        assign TF_STATE_BUCKET / TF_STATE_KEY_PREFIX
        write env_values + type_values + state_values (.env and TF_VAR_*)
-       terraform init (-backend=false or bucket/key/region/encrypt)
+       terraform init (drop backend.tf, or bucket/key/region and encrypt=true)
        plan / apply (or destroy)
   → snow_notify_server (CLUSTER) or snow_notify_resource (RESOURCE)
   → output: server_ip
 ```
 
-`TF_STATE_KEY_PREFIX` is `{name}/{git_type}/{actor_id}/{sha}`. `region` and `encrypt` come from `state_values`.
+`TF_STATE_KEY_PREFIX` is `{name}/{git_type}/{actor_id}/{sha}`. `region` comes from `state_values`. `encrypt` is always `true`. Empty `s3_bucket_state` skips `plan`.
 
 ### Path B — `type: docker_compose`
 
@@ -332,7 +332,7 @@ Unset outputs are empty strings for paths that do not produce them.
 | Which deployment action | `inputs.type` |
 | Which notify job | `inputs.type` |
 | Run liveness probe | `type == docker_compose_app` + `health_url != ''` |
-| Terraform remote backend | `s3_bucket_state` set; key from `name` / `git_type` / actor / sha |
+| Terraform remote backend | `s3_bucket_state` set; `region` from `state_values`; key from `name` / `git_type` / actor / sha; `encrypt=true` |
 | Snow resource kind | `CLUSTER` / `RESOURCE` / `SERVICE` / `APPLICATION` |
 
 ---
