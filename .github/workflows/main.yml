@@ -18,7 +18,7 @@ on:
       type:
         required: false
         type: string
-        default: 'server'
+        default: 'hcloud_server'
       # type values, used to pass: server_type | image | location | destroy, etc...
       type_values:
         required: false
@@ -225,7 +225,7 @@ jobs:
       # Runs when type == 'server' or type == 'resource'. Outputs server_ip for the notify job.
       - uses: snow-monkeys-modules/hetzner-iac/.github/actions/server-resource@main
         id: server_ip
-        if: ${{ inputs.type == 'server' || inputs.type == 'resource' || (inputs.type != 'docker_compose' && inputs.type != 'docker_compose_app') }}
+        if: ${{ inputs.type == 'hcloud_server' || inputs.type == 'resource' || (inputs.type != 'docker_compose' && inputs.type != 'docker_compose_app') }}
         with:
           provider: ${{ inputs.provider }}
           type: ${{ inputs.type }}
@@ -254,7 +254,7 @@ jobs:
 
       # Provision server output
       - name: Use output
-        if: ${{ inputs.type == 'server' || inputs.type == 'resource' || (inputs.type != 'docker_compose' && inputs.type != 'docker_compose_app') }}
+        if: ${{ inputs.type == 'hcloud_server' || inputs.type == 'resource' || (inputs.type != 'docker_compose' && inputs.type != 'docker_compose_app') }}
         run: echo "ip ${{ steps.server_ip.outputs.server_ip }}"
 
       # Provision Service - Docker Compose service to host.
@@ -313,7 +313,7 @@ jobs:
   # Reports a CLUSTER resource to Snow API after a server is provisioned.
   snow_notify_server:
     uses: snow-monkeys-modules/snow-iac/.github/workflows/main.yml@main
-    if: ${{ inputs.type == 'server' }}
+    if: ${{ inputs.type == 'hcloud_server' }}
     needs: implement_hetzner_types
     with:
       workflow_type: notify
@@ -331,7 +331,7 @@ jobs:
   # Reports a CLUSTER resource to Snow API after a resource is provisioned.
   snow_notify_resource:
     uses: snow-monkeys-modules/snow-iac/.github/workflows/main.yml@main
-    if: ${{ inputs.type == 'resource' || (inputs.type != 'server' && inputs.type != 'docker_compose' && inputs.type != 'docker_compose_app') }}
+    if: ${{ inputs.type == 'resource' || (inputs.type != 'hcloud_server' && inputs.type != 'docker_compose' && inputs.type != 'docker_compose_app') }}
     needs: implement_hetzner_types
     with:
       workflow_type: notify
