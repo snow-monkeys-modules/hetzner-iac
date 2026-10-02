@@ -200,7 +200,7 @@ runs:
     # Output: server_ip extracted from terraform output -raw server_ipv4.
     - name: Create Hetzner Server/Resource
       shell: bash
-      id: create_server_resource
+      id: create_server
       continue-on-error: true
       if: ${{ inputs.destroy == 'false' }}
       env:

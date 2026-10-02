@@ -185,7 +185,11 @@ jobs:
               -H "Authorization: Bearer $SNOW_TOKEN" \
               "$SNOW_HOST_URL/connectors/get-snow-url?snowName=$HOST&actorId=$ACTOR_ID&gitType=$GIT_TYPE")
             echo "$RESPONSE"
-            NAME=$(echo "$RESPONSE" | jq -r '.url')
+            NAME=$(echo "$RESPONSE" | jq -r '.url // empty')
+            if [ -z "$NAME" ] || [ "$NAME" = "null" ]; then
+              echo "::error::Snow API did not return a host for $HOST"
+              exit 1
+            fi
             echo "response=$NAME" >> "$GITHUB_OUTPUT"
           fi
 
@@ -267,7 +271,6 @@ jobs:
           infra: ${{ inputs.infra }}
           ssh_public_key: ${{ secrets.ssh_public_key }}
           ssh_private_key: ${{ secrets.ssh_private_key }}
-          snow_github_token: ${{ secrets.snow_github_token }}
           snow_token: ${{ secrets.snow_token }}
           env_values: ${{ secrets.env_values }}
           expected_url: ${{ steps.assign_host_to_expected_url.outputs.expected_url || inputs.expected_url }}
@@ -293,7 +296,6 @@ jobs:
           infra: ${{ inputs.infra }}
           ssh_public_key: ${{ secrets.ssh_public_key }}
           ssh_private_key: ${{ secrets.ssh_private_key }}
-          snow_github_token: ${{ secrets.snow_github_token }}
           snow_token: ${{ secrets.snow_token }}
           env_values: ${{ secrets.env_values }}
           expected_url: ${{ steps.assign_host_to_expected_url.outputs.expected_url || inputs.expected_url }}
