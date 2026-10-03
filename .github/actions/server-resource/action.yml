@@ -345,7 +345,7 @@ runs:
         S3_BUCKET_STATE: ${{ inputs.s3_bucket_state }}
         TF_STATE_BUCKET: ${{ inputs.s3_bucket_state }}
       run: |
-        sleep 15
+        sleep 5
         echo "Destroying Hetzner Server for test"
         cd iac-terraform/v1/modules/dev/hetzner/$RESOURCE
         TF_STATE_REGION=""
