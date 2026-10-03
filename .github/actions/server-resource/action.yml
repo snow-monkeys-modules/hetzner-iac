@@ -10,7 +10,7 @@ inputs:
   type:
     description: 'Type of the server'
     required: false
-    default: 'server'
+    default: 'hcloud_server'
   resource:
     description: 'Resource to use'
     required: false
@@ -261,7 +261,7 @@ runs:
     - name: remove http and https from ip if is needed
       id: remove_http_https
       shell: bash
-      if: ${{ inputs.destroy == 'false' && steps.create_server.outcome == 'success' }}
+      if: ${{ inputs.destroy == 'false' && steps.create_server.outcome == 'success' && inputs.type == 'hcloud_server' }}
       env:
         SSH_HOST: ${{ steps.create_server.outputs.server_ip }}
       run: |
@@ -276,11 +276,11 @@ runs:
     - name: Setup SSH
       shell: bash
       continue-on-error: true
-      if: ${{ inputs.destroy == 'false' && steps.create_server.outcome == 'success' }}
+      if: ${{ inputs.destroy == 'false' && steps.create_server.outcome == 'success' && inputs.type == 'hcloud_server' }}
       env:
         SSH_PUBLIC_KEY: ${{ inputs.ssh_public_key }}
         SSH_PRIVATE_KEY: ${{ inputs.ssh_private_key}}
-        SSH_HOST: ${{ steps.remove_http_https.outputs.host }}
+        SSH_HOST: ${{ steps.remove_http_https.outputs.host || steps.create_server.outputs.server_ip }}
       run: |
         sleep 15
         mkdir -p ~/.ssh
@@ -294,11 +294,11 @@ runs:
     - name: Create remote directory
       shell: bash
       continue-on-error: true
-      if: ${{ inputs.destroy == 'false' && steps.create_server.outcome == 'success' }}
+      if: ${{ inputs.destroy == 'false' && steps.create_server.outcome == 'success' && inputs.type == 'hcloud_server' }}
       env:
         SSH_PUBLIC_KEY: ${{ inputs.ssh_public_key }}
         SSH_PRIVATE_KEY: ${{ inputs.ssh_private_key }}
-        SSH_HOST: ${{ steps.remove_http_https.outputs.host }}
+        SSH_HOST: ${{ steps.remove_http_https.outputs.host || steps.create_server.outputs.server_ip }}
         ENV_VALUES: ${{ inputs.env_values }}
         INFRA: ${{ inputs.infra }}
       run: |
@@ -314,12 +314,12 @@ runs:
     # The extra sleep gives init.sh time to complete before the job reports success.
     - name: Make scripts be executable
       shell: bash
-      if: ${{ inputs.destroy == 'false' && steps.create_server.outcome == 'success' }}
+      if: ${{ inputs.destroy == 'false' && steps.create_server.outcome == 'success' && inputs.type == 'hcloud_server' }}
       continue-on-error: true
       env:
         SSH_PUBLIC_KEY: ${{ inputs.ssh_public_key }}
         SSH_PRIVATE_KEY: ${{ inputs.ssh_private_key}}
-        SSH_HOST: ${{ steps.remove_http_https.outputs.host }}
+        SSH_HOST: ${{ steps.remove_http_https.outputs.host || steps.create_server.outputs.server_ip }}
       run: |
         sleep 5
         ssh root@$SSH_HOST "cd /tmp/initial-setup && bash init.sh"
