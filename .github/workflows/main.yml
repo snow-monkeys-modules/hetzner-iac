@@ -123,6 +123,9 @@ on:
       container_name:
         description: 'Container name returned by init.sh on the remote host'
         value: ${{ jobs.implement_hetzner_types.outputs.container_name }}
+      terraform_output:
+        description: 'Terraform outputs as JSON'
+        value: ${{ jobs.implement_hetzner_types.outputs.terraform_output }}
 
 
 jobs:
@@ -132,6 +135,7 @@ jobs:
     runs-on: ubuntu-22.04
     outputs:
       server_ip: ${{ steps.server_ip.outputs.server_ip }}
+      terraform_output: ${{ steps.server_ip.outputs.terraform_output }}
       # only one docker_compose step runs per call, so || picks whichever produced output
       address: ${{ steps.docker_compose.outputs.address || steps.docker_compose_app.outputs.address }}
       container_name: ${{ steps.docker_compose.outputs.container_name || steps.docker_compose_app.outputs.container_name }}
@@ -325,6 +329,7 @@ jobs:
       name: ${{ inputs.name }}
       type: CLUSTER
       url: ${{ needs.implement_hetzner_types.outputs.server_ip }}
+      terraform_output: ${{ needs.implement_hetzner_types.outputs.terraform_output }}
     secrets:
       snow_token: ${{ secrets.snow_token }}
 
@@ -343,6 +348,7 @@ jobs:
       name: ${{ inputs.name }}
       type: RESOURCE
       url: ${{ needs.implement_hetzner_types.outputs.server_ip }}
+      terraform_output: ${{ needs.implement_hetzner_types.outputs.terraform_output }}
     secrets:
       snow_token: ${{ secrets.snow_token }}
 

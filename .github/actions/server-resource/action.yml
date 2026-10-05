@@ -95,6 +95,9 @@ outputs:
   server_ip:
     description: 'Server IP address from Hetner'
     value: ${{ steps.create_server.outputs.server_ip }}
+  terraform_output:
+    description: 'Terraform outputs as JSON'
+    value: ${{ steps.create_server.outputs.terraform_output }}
 
 
 runs:
@@ -212,7 +215,7 @@ runs:
     # Provisions the Hetzner server/resource via Terraform.
     # Server/Resource parameters are passed as TF_VAR_* env vars to avoid inline expression injection.
     # continue-on-error allows the notify job to still report a partial result if apply fails.
-    # Output: server_ip extracted from terraform output -raw server_ipv4.
+    # Output: terraform_output is terraform output -json; server_ip is server_ipv4.
     - name: Create Hetzner Server/Resource
       shell: bash
       id: create_server
@@ -258,7 +261,9 @@ runs:
           echo "Skipping terraform plan because S3_BUCKET_STATE is empty"
           echo "------------ apply ------------"
           terraform apply -auto-approve
-          terraform output
+          TF_OUTPUT_JSON="$(terraform output -json)"
+          echo "$TF_OUTPUT_JSON"
+          echo "terraform_output=$(jq -c . <<<"$TF_OUTPUT_JSON")" >> "$GITHUB_OUTPUT"
           echo "server_ip=$(terraform output -raw server_ipv4)" >> "$GITHUB_OUTPUT"
         else
           echo "conditional: S3_BUCKET_STATE is set"
@@ -278,7 +283,9 @@ runs:
           terraform plan
           echo "------------ apply ------------"
           terraform apply -auto-approve
-          terraform output
+          TF_OUTPUT_JSON="$(terraform output -json)"
+          echo "$TF_OUTPUT_JSON"
+          echo "terraform_output=$(jq -c . <<<"$TF_OUTPUT_JSON")" >> "$GITHUB_OUTPUT"
           echo "server_ip=$(terraform output -raw server_ipv4)" >> "$GITHUB_OUTPUT"
         fi
 
