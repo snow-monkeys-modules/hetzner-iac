@@ -214,12 +214,10 @@ runs:
 
     # Provisions the Hetzner server/resource via Terraform.
     # Server/Resource parameters are passed as TF_VAR_* env vars to avoid inline expression injection.
-    # continue-on-error allows the notify job to still report a partial result if apply fails.
     # Output: terraform_output is terraform output -json; server_ip is server_ipv4.
     - name: Create Hetzner Server/Resource
       shell: bash
       id: create_server
-      continue-on-error: true
       if: ${{ inputs.destroy == 'false' }}
       env:
         TF_VAR_hcloud_token: ${{ inputs.hcloud_token }}

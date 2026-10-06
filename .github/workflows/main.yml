@@ -107,7 +107,9 @@ on:
         required: false
       ssh_private_key:
         required: false
-      snow_token:          # Snow API Bearer token (host resolution + notify/health)
+      snow_token:          # Snow API token
+        required: false
+      snow_token_pipeline: # Snow API Bearer token (host resolution + notify)
         required: false
       snow_github_token:   # GitHub token for cloning private repos on the remote host
         required: false
@@ -159,43 +161,20 @@ jobs:
           echo "resource=$RESOURCE" >> "$GITHUB_OUTPUT"
 
       # Resolves inputs.host to the actual SSH target before any deployment step runs.
-      # Three cases:
+      # Three cases (handled by snow-iac get-resources):
       #   1. inputs.host is empty       → step is skipped; downstream steps receive an empty host
       #   2. inputs.host is an IP       → used directly, no API call needed
       #   3. inputs.host is a name      → Snow API resolves the name to a real host/IP
       # Output: steps.get_resource_name.outputs.response
-      - name: Get resource name
+      - uses: snow-monkeys-modules/snow-iac/.github/actions/get-resources@main
         id: get_resource_name
         if: ${{ (inputs.type == 'docker_compose' || inputs.type == 'docker_compose_app') && inputs.host != '' }}
-        env:
-          HOST: ${{ inputs.host }}
-          SNOW_HOST_URL: ${{ inputs.snow_host_url }}
-          ACTOR_ID: ${{ github.actor_id }}
-          GIT_TYPE: ${{ inputs.git_type }}
-          SNOW_TOKEN: ${{ secrets.snow_token }}
-        run: |
-          echo "------ get resource name ------"
-          # bare IP snow_host_url gets https:// prepended before the API call
-          if [[ ! "$SNOW_HOST_URL" =~ ^https?:// ]] && [[ "$SNOW_HOST_URL" =~ ^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-            SNOW_HOST_URL="https://$SNOW_HOST_URL"
-          fi
-          if [[ "$HOST" =~ ^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-            echo "host is an IP, using directly"
-            echo "response=$HOST" >> "$GITHUB_OUTPUT"
-          else
-            # name → call Snow API to resolve the real host (camelCase query params)
-            RESPONSE=$(curl -s -X GET \
-              -H "Content-Type: application/json" \
-              -H "Authorization: Bearer $SNOW_TOKEN" \
-              "$SNOW_HOST_URL/connectors/get-snow-url?snowName=$HOST&actorId=$ACTOR_ID&gitType=$GIT_TYPE")
-            echo "$RESPONSE"
-            NAME=$(echo "$RESPONSE" | jq -r '.url // empty')
-            if [ -z "$NAME" ] || [ "$NAME" = "null" ]; then
-              echo "::error::Snow API did not return a host for $HOST"
-              exit 1
-            fi
-            echo "response=$NAME" >> "$GITHUB_OUTPUT"
-          fi
+        with:
+          snow_host_url: ${{ inputs.snow_host_url }}
+          resource_name: ${{ inputs.host }}
+          actor_id: ${{ github.actor_id }}
+          git_type: ${{ inputs.git_type }}
+          snow_token_pipeline: ${{ secrets.snow_token_pipeline }}
 
       # If expected_url is empty then return host, if expected_url is not empty then return normalized expected_url.
       # Two cases:
@@ -312,7 +291,7 @@ jobs:
 
   # --- Snow notify jobs (call snow-iac reusable workflow) ---
   # actor_id / actor_name come from github.actor_id and github.actor — not caller inputs.
-  # snow_token must be forwarded via secrets: (not with:) when calling a reusable workflow.
+  # snow_token and snow_token_pipeline must be forwarded via secrets: (not with:) when calling a reusable workflow.
 
   # Reports a CLUSTER resource to Snow API after a server is provisioned.
   snow_notify_server:
@@ -332,6 +311,7 @@ jobs:
       terraform_output: ${{ needs.implement_hetzner_types.outputs.terraform_output }}
     secrets:
       snow_token: ${{ secrets.snow_token }}
+      snow_token_pipeline: ${{ secrets.snow_token_pipeline }}
 
   # Reports a CLUSTER resource to Snow API after a resource is provisioned.
   snow_notify_resource:
@@ -351,6 +331,7 @@ jobs:
       terraform_output: ${{ needs.implement_hetzner_types.outputs.terraform_output }}
     secrets:
       snow_token: ${{ secrets.snow_token }}
+      snow_token_pipeline: ${{ secrets.snow_token_pipeline }}
 
   # Reports a SERVICE to Snow API after a docker_compose deployment.
   # Uses the address output when available; falls back to expected_url.
@@ -371,6 +352,7 @@ jobs:
       image: ${{ needs.implement_hetzner_types.outputs.container_name }}
     secrets:
       snow_token: ${{ secrets.snow_token }}
+      snow_token_pipeline: ${{ secrets.snow_token_pipeline }}
 
   # Reports an APPLICATION to Snow API after a docker_compose_app deployment.
   # Uses the address output when available; falls back to expected_url.
@@ -390,6 +372,7 @@ jobs:
       image: ${{ needs.implement_hetzner_types.outputs.container_name }}
     secrets:
       snow_token: ${{ secrets.snow_token }}
+      snow_token_pipeline: ${{ secrets.snow_token_pipeline }}
 
   # Queues a health check in Snow after APPLICATION notify. Skipped when health_url is empty.
   snow_livenessprobe_application:
@@ -406,3 +389,4 @@ jobs:
       health_url: ${{ inputs.health_url }}
     secrets:
       snow_token: ${{ secrets.snow_token }}
+      snow_token_pipeline: ${{ secrets.snow_token_pipeline }}
