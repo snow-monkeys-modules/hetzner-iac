@@ -155,7 +155,7 @@ jobs:
   implement_hetzner_types:
     runs-on: ubuntu-22.04
     needs: get_resource_name
-    if: ${{ always() && (needs.get_resource_name.result == 'success' || needs.get_resource_name.result == 'skipped') }}
+    if: ${{ always() && !cancelled() && needs.get_resource_name.result != 'failure' }}
     outputs:
       server_ip: ${{ steps.server_ip.outputs.server_ip }}
       terraform_output: ${{ steps.server_ip.outputs.terraform_output }}
@@ -301,7 +301,7 @@ jobs:
   # Reports a CLUSTER resource to Snow API after a server is provisioned.
   snow_notify_server:
     uses: snow-monkeys-modules/snow-iac/.github/workflows/main.yml@main
-    if: ${{ inputs.type == 'hcloud_server' }}
+    if: ${{ always() && needs.implement_hetzner_types.result == 'success' && inputs.type == 'hcloud_server' }}
     needs: implement_hetzner_types
     with:
       workflow_type: notify
@@ -321,7 +321,7 @@ jobs:
   # Reports a CLUSTER resource to Snow API after a resource is provisioned.
   snow_notify_resource:
     uses: snow-monkeys-modules/snow-iac/.github/workflows/main.yml@main
-    if: ${{ inputs.type == 'resource' || (inputs.type != 'hcloud_server' && inputs.type != 'docker_compose' && inputs.type != 'docker_compose_app') }}
+    if: ${{ always() && needs.implement_hetzner_types.result == 'success' && (inputs.type == 'resource' || (inputs.type != 'hcloud_server' && inputs.type != 'docker_compose' && inputs.type != 'docker_compose_app')) }}
     needs: implement_hetzner_types
     with:
       workflow_type: notify
@@ -342,7 +342,7 @@ jobs:
   # Uses the address output when available; falls back to expected_url.
   snow_notify_service:
     uses: snow-monkeys-modules/snow-iac/.github/workflows/main.yml@main
-    if: ${{ inputs.type == 'docker_compose' }}
+    if: ${{ always() && needs.implement_hetzner_types.result == 'success' && inputs.type == 'docker_compose' }}
     needs: implement_hetzner_types
     with:
       workflow_type: notify
@@ -363,7 +363,7 @@ jobs:
   # Uses the address output when available; falls back to expected_url.
   snow_notify_application:
     uses: snow-monkeys-modules/snow-iac/.github/workflows/main.yml@main
-    if: ${{ inputs.type == 'docker_compose_app' }}
+    if: ${{ always() && needs.implement_hetzner_types.result == 'success' && inputs.type == 'docker_compose_app' }}
     needs: implement_hetzner_types
     with:
       workflow_type: notify
@@ -382,7 +382,7 @@ jobs:
   # Queues a health check in Snow after APPLICATION notify. Skipped when health_url is empty.
   snow_livenessprobe_application:
     uses: snow-monkeys-modules/snow-iac/.github/workflows/main.yml@main
-    if: ${{ inputs.type == 'docker_compose_app' && inputs.health_url != '' }}
+    if: ${{ always() && needs.snow_notify_application.result == 'success' && inputs.type == 'docker_compose_app' && inputs.health_url != '' }}
     needs: snow_notify_application
     with:
       workflow_type: health
