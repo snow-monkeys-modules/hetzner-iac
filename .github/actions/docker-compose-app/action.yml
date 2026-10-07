@@ -128,9 +128,13 @@ runs:
         ENV_VALUES: ${{ inputs.env_values }}
         INFRA: ${{ inputs.infra }}
       run: |
+        echo "------ local $INFRA files ------"
+        ls -la "./$INFRA"
         ssh root@$SSH_HOST "mkdir -p /tmp/deployment-script"
         scp -r ./$INFRA/* root@$SSH_HOST:/tmp/deployment-script/
         printf '%s' "$ENV_VALUES" | ssh root@$SSH_HOST "cat > /tmp/deployment-script/.env"
+        echo "------ remote /tmp/deployment-script files ------"
+        ssh root@$SSH_HOST "ls -la /tmp/deployment-script"
 
     # Runs init.sh on the remote host and captures its stdout as the container name.
     # ADDRESS prefers the SSH host; falls back to expected_url for hosts that sit

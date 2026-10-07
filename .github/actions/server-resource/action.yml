@@ -413,6 +413,7 @@ runs:
         fi
         echo "------------ destroy 1 ------------"
         terraform destroy -auto-approve
+        sleep 5
         echo "------------ destroy 2 ------------"
         terraform destroy -auto-approve
         
@@ -475,5 +476,6 @@ runs:
         fi
         echo "------------ destroy 1 ------------"
         terraform destroy -auto-approve
+        sleep 5
         echo "------------ destroy 2 ------------"
         terraform destroy -auto-approve
