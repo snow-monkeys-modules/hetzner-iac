@@ -98,6 +98,9 @@ outputs:
   terraform_output:
     description: 'Terraform outputs as JSON'
     value: ${{ steps.create_server.outputs.terraform_output }}
+  terraform_vars:
+    description: 'Non-secret Terraform variables as JSON'
+    value: ${{ steps.create_server.outputs.terraform_vars }}
 
 
 runs:
@@ -215,6 +218,7 @@ runs:
     # Provisions the Hetzner server/resource via Terraform.
     # Server/Resource parameters are passed as TF_VAR_* env vars to avoid inline expression injection.
     # Output: terraform_output is terraform output -json; server_ip is server_ipv4.
+    # terraform_vars is every TF_VAR_* except secret names, lowercase or uppercase (token, secret, password, private key, access key).
     - name: Create Hetzner Server/Resource
       shell: bash
       id: create_server
@@ -234,6 +238,26 @@ runs:
         TF_STATE_BUCKET: ${{ inputs.s3_bucket_state }}
       run: |
         echo "Create Hetzner Server/Resource"
+        terraform_vars="$(
+          while IFS= read -r name; do
+            [ -z "$name" ] && continue
+            lower="$(printf '%s' "$name" | tr '[:upper:]' '[:lower:]')"
+            case "$lower" in
+              *token*|*secret*|*password*|*passwd*|*private_key*|*access_key*|*credential*|*api_key*)
+                continue
+                ;;
+            esac
+            case "$name" in
+              *TOKEN*|*SECRET*|*PASSWORD*|*PASSWD*|*PRIVATE_KEY*|*ACCESS_KEY*|*CREDENTIAL*|*API_KEY*)
+                continue
+                ;;
+            esac
+            key="${name#TF_VAR_}"
+            jq -nc --arg k "$key" --arg v "${!name}" '{($k): $v}'
+          done < <(compgen -v TF_VAR_ || true) | jq -s 'add // {}'
+        )"
+        echo "$terraform_vars"
+        echo "terraform_vars=$(jq -c . <<<"$terraform_vars")" >> "$GITHUB_OUTPUT"
         cd iac-terraform/v1/modules/dev/hetzner/$RESOURCE
         echo "path: iac-terraform/v1/modules/dev/hetzner/$RESOURCE"
         pwd

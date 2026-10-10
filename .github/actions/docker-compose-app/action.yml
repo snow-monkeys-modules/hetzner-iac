@@ -54,6 +54,9 @@ outputs:
   container_name:
     description: 'Container name returned by init.sh'
     value: ${{ steps.make_scripts.outputs.container_name }}
+  docker_output:
+    description: 'Docker logs from the container returned by init.sh, as JSON'
+    value: ${{ steps.make_scripts.outputs.docker_output }}
 
 runs:
   using: "composite"
@@ -137,8 +140,10 @@ runs:
         ssh root@$SSH_HOST "ls -la /tmp/deployment-script"
 
     # Runs init.sh on the remote host and captures its stdout as the container name.
+    # Then reads the full docker logs for that container (stdout and stderr).
     # ADDRESS prefers the SSH host; falls back to expected_url for hosts that sit
     # behind a load balancer or proxy and do not expose their own IP directly.
+    # docker_output is one-line JSON {"logs":"..."} so it can be passed to Snow notify.
     - name: Make scripts be executable
       id: make_scripts
       shell: bash
@@ -149,6 +154,10 @@ runs:
         EXPECTED_URL: ${{ inputs.expected_url }}
       run: |
         CONTAINER_NAME=$(ssh root@$SSH_HOST "cd /tmp/deployment-script && bash init.sh")
+        DOCKER_LOGS=$(printf '%s' "$CONTAINER_NAME" | ssh root@$SSH_HOST 'read -r name; docker logs "$name" 2>&1' || true)
         ADDRESS=${SSH_HOST:-$EXPECTED_URL}
+        echo "------ docker logs ($CONTAINER_NAME) ------"
+        printf '%s\n' "$DOCKER_LOGS"
         echo "address=$ADDRESS" >> $GITHUB_OUTPUT
         echo "container_name=$CONTAINER_NAME" >> $GITHUB_OUTPUT
+        echo "docker_output=$(jq -nc --arg logs "$DOCKER_LOGS" '{logs: $logs}')" >> $GITHUB_OUTPUT
