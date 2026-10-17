@@ -133,11 +133,11 @@ runs:
       run: |
         echo "------ local $INFRA files ------"
         ls -la "./$INFRA"
-        ssh root@$SSH_HOST "mkdir -p /tmp/deployment-script"
-        scp -r ./$INFRA/* root@$SSH_HOST:/tmp/deployment-script/
-        printf '%s' "$ENV_VALUES" | ssh root@$SSH_HOST "cat > /tmp/deployment-script/.env"
-        echo "------ remote /tmp/deployment-script files ------"
-        ssh root@$SSH_HOST "ls -la /tmp/deployment-script"
+        ssh root@$SSH_HOST "mkdir -p /tmp"
+        scp -r ./$INFRA/* root@$SSH_HOST:/tmp/
+        printf '%s' "$ENV_VALUES" | ssh root@$SSH_HOST "cat > /tmp/.env"
+        echo "------ remote /tmp files ------"
+        ssh root@$SSH_HOST "ls -la /tmp"
 
     # Runs init.sh on the remote host and captures its stdout as the container name.
     # Then reads the full docker logs for that container (stdout and stderr).
@@ -153,7 +153,7 @@ runs:
         SSH_HOST: ${{ steps.remove_http_https.outputs.host }}
         EXPECTED_URL: ${{ inputs.expected_url }}
       run: |
-        CONTAINER_NAME=$(ssh root@$SSH_HOST "cd /tmp/deployment-script && bash init.sh")
+        CONTAINER_NAME=$(ssh root@$SSH_HOST "cd /tmp && bash init.sh")
         DOCKER_LOGS=$(printf '%s' "$CONTAINER_NAME" | ssh root@$SSH_HOST 'read -r name; docker logs "$name" 2>&1' || true)
         ADDRESS=${SSH_HOST:-$EXPECTED_URL}
         echo "------ docker logs ($CONTAINER_NAME) ------"

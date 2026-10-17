@@ -130,7 +130,7 @@ infra/
   init.sh    # runs on the remote host; must print the container name to stdout
 ```
 
-`infra/` is copied to `/tmp/deployment-script/` on the remote before `init.sh` runs.
+`infra/` is copied to `/tmp/` on the remote before `init.sh` runs. `mkdir -p /tmp` creates that directory when it does not already exist.
 
 ---
 

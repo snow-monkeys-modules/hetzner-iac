@@ -359,9 +359,9 @@ runs:
           echo "Waiting for SSH..."
           sleep 5
         done
-        ssh root@$SSH_HOST "mkdir -p /tmp/initial-setup"
-        scp -r ./$INFRA/* root@$SSH_HOST:/tmp/initial-setup/
-        printf '%s' "$ENV_VALUES" | ssh root@$SSH_HOST "cat > /tmp/initial-setup/.env"
+        ssh root@$SSH_HOST "mkdir -p /tmp"
+        scp -r ./$INFRA/* root@$SSH_HOST:/tmp/
+        printf '%s' "$ENV_VALUES" | ssh root@$SSH_HOST "cat > /tmp/.env"
 
     # Runs init.sh on the new server to bootstrap the application.
     # The extra sleep gives init.sh time to complete before the job reports success.
@@ -375,7 +375,7 @@ runs:
         SSH_HOST: ${{ steps.remove_http_https.outputs.host || steps.create_server.outputs.server_ip }}
       run: |
         sleep 5
-        ssh root@$SSH_HOST "cd /tmp/initial-setup && bash init.sh"
+        ssh root@$SSH_HOST "cd /tmp && bash init.sh"
         sleep 15
         echo "address=$SSH_HOST" >> $GITHUB_OUTPUT
     

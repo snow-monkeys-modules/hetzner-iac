@@ -185,7 +185,7 @@ For `docker_compose` and `docker_compose_app` types, the calling repository must
 
 - `init.sh` — executed on the remote host to start the application; must print the container name to stdout
 
-The contents of `infra/` are copied to `/tmp/deployment-script/` on the remote host before `init.sh` is run.
+The contents of `infra/` are copied to `/tmp/` on the remote host before `init.sh` is run. `mkdir -p /tmp` creates that directory when it does not already exist.
 
 ---
 

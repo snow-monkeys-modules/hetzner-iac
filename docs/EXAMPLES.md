@@ -335,4 +335,4 @@ PORT=3000
 NODE_ENV=production
 ```
 
-The values are written to `/tmp/deployment-script/.env` (or `/tmp/initial-setup/.env` for `type: server`) on the remote host before `init.sh` runs.
+The values are written to `/tmp/.env` on the remote host before `init.sh` runs. `mkdir -p /tmp` creates that directory when it does not already exist.
