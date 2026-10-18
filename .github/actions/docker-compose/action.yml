@@ -57,6 +57,9 @@ outputs:
   docker_output:
     description: 'Docker logs from the container returned by init.sh, as JSON'
     value: ${{ steps.make_scripts.outputs.docker_output }}
+  docker_vars:
+    description: 'Compose service fields (image, container_name, ports, and the rest) as JSON'
+    value: ${{ steps.make_scripts.outputs.docker_vars }}
 
 runs:
   using: "composite"
@@ -140,7 +143,8 @@ runs:
     # Then reads the full docker logs for that container (stdout and stderr).
     # ADDRESS prefers the SSH host; falls back to expected_url for hosts that sit
     # behind a load balancer or proxy and do not expose their own IP directly.
-    # docker_output is one-line JSON {"logs":"..."} so it can be passed to Snow notify.
+    # docker_output is one-line JSON {"container_name":"...","logs":"..."} so it can be passed to Snow notify.
+    # docker_vars is one-line JSON of compose service fields. Secret env names are omitted.
     - name: Make scripts be executable
       id: make_scripts
       shell: bash
@@ -149,12 +153,109 @@ runs:
         SSH_PRIVATE_KEY: ${{ inputs.ssh_private_key}}
         SSH_HOST: ${{ steps.remove_http_https.outputs.host }}
         EXPECTED_URL: ${{ inputs.expected_url }}
+        INFRA: ${{ inputs.infra }}
+        ENV_VALUES: ${{ inputs.env_values }}
       run: |
         CONTAINER_NAME=$(ssh root@$SSH_HOST "cd /tmp && bash init.sh")
-        DOCKER_LOGS=$(printf '%s' "$CONTAINER_NAME" | ssh root@$SSH_HOST 'read -r name; docker logs "$name" 2>&1' || true)
+        read -r LOG_NAME <<<"$CONTAINER_NAME"
+        DOCKER_LOGS=$(printf '%s' "$LOG_NAME" | ssh root@$SSH_HOST 'read -r name; docker logs "$name" 2>&1' || true)
         ADDRESS=${SSH_HOST:-$EXPECTED_URL}
         echo "------ docker logs ($CONTAINER_NAME) ------"
         printf '%s\n' "$DOCKER_LOGS"
         echo "address=$ADDRESS" >> $GITHUB_OUTPUT
         echo "container_name=$CONTAINER_NAME" >> $GITHUB_OUTPUT
-        echo "docker_output=$(jq -nc --arg logs "$DOCKER_LOGS" '{logs: $logs}')" >> $GITHUB_OUTPUT
+        echo "docker_output=$(jq -nc --arg container_name "$LOG_NAME" --arg logs "$DOCKER_LOGS" '{container_name: $container_name, logs: $logs}')" >> $GITHUB_OUTPUT
+        DOCKER_VARS='{}'
+        COMPOSE_FILE=""
+        if [ -d "$INFRA" ]; then
+          for name in docker-compose.yml docker-compose.yaml compose.yml compose.yaml; do
+            if [ -f "$INFRA/$name" ]; then
+              COMPOSE_FILE="$INFRA/$name"
+              break
+            fi
+          done
+          if [ -z "$COMPOSE_FILE" ]; then
+            COMPOSE_FILE="$(find "$INFRA" -type f \( -name 'docker-compose.yml' -o -name 'docker-compose.yaml' -o -name 'compose.yml' -o -name 'compose.yaml' \) -print -quit)"
+          fi
+        fi
+        if [ -n "$COMPOSE_FILE" ]; then
+          echo "------ compose file: $COMPOSE_FILE ------"
+          if [ -n "$ENV_VALUES" ]; then
+            while IFS= read -r line || [ -n "$line" ]; do
+              [ -z "$line" ] && continue
+              case "$line" in \#*) continue ;; esac
+              KEY="${line%%=*}"
+              VALUE="${line#*=}"
+              case "$KEY" in *[!A-Za-z0-9_]*) continue ;; esac
+              export "$KEY=$VALUE"
+            done <<<"$ENV_VALUES"
+          fi
+          if CONFIG_JSON="$(docker compose -f "$COMPOSE_FILE" --project-directory "$(dirname "$COMPOSE_FILE")" config --format json 2>compose-config.err)"; then
+            DOCKER_VARS="$(printf '%s' "$CONFIG_JSON" | jq -c '
+              def secret_key: ascii_downcase | test("token|secret|password|passwd|private_key|access_key|credential|api_key");
+              def port_string:
+                if type == "string" then .
+                elif type == "object" then
+                  (
+                    (if .published != null and (.published|tostring) != "" then (.published|tostring) + ":" else "" end)
+                    + ((.target // "")|tostring)
+                    + (if .protocol != null and .protocol != "tcp" then "/" + .protocol else "" end)
+                  )
+                else tostring end;
+              def volume_string:
+                if type == "string" then .
+                elif type == "object" then
+                  (if .source != null and (.source|tostring) != "" then (.source|tostring) + ":" else "" end) + ((.target // "")|tostring)
+                else tostring end;
+              def env_object:
+                if type == "object" then with_entries(select(.key | secret_key | not))
+                elif type == "array" then
+                  map(select(((split("=")[0]) // .) | secret_key | not))
+                  | map(split("=") | {(.[0]): (.[1:] | join("="))})
+                  | add // {}
+                else {} end;
+              {
+                services: (
+                  (.services // {}) | to_entries | map(
+                    .key as $name | .value as $svc |
+                    {
+                      key: $name,
+                      value: (
+                        {
+                          image: $svc.image,
+                          container_name: ($svc.container_name // $name),
+                          ports: (($svc.ports // []) | map(port_string)),
+                          expose: $svc.expose,
+                          restart: $svc.restart,
+                          command: $svc.command,
+                          entrypoint: $svc.entrypoint,
+                          working_dir: $svc.working_dir,
+                          environment: ($svc.environment | env_object),
+                          volumes: (($svc.volumes // []) | map(volume_string)),
+                          networks: (
+                            if ($svc.networks|type) == "object" then ($svc.networks|keys)
+                            elif ($svc.networks|type) == "array" then $svc.networks
+                            else null end
+                          ),
+                          depends_on: (
+                            if ($svc.depends_on|type) == "object" then ($svc.depends_on|keys)
+                            elif ($svc.depends_on|type) == "array" then $svc.depends_on
+                            else null end
+                          )
+                        } | with_entries(select(.value != null and .value != [] and .value != {}))
+                      )
+                    }
+                  ) | from_entries
+                )
+              }
+            ')" || DOCKER_VARS='{}'
+          else
+            echo "------ compose config failed ------"
+            cat compose-config.err || true
+          fi
+        else
+          echo "------ no compose file under $INFRA ------"
+        fi
+        echo "------ docker vars ------"
+        echo "$DOCKER_VARS"
+        echo "docker_vars=$(jq -c . <<<"${DOCKER_VARS:-{}}")" >> $GITHUB_OUTPUT

@@ -77,6 +77,8 @@ Callers receive these outputs from `main.yml`:
 | `server_ip` | `type: server` or `resource` |
 | `address` | `type: docker_compose` or `docker_compose_app` |
 | `container_name` | `type: docker_compose` or `docker_compose_app` |
+| `docker_output` | `type: docker_compose` or `docker_compose_app` |
+| `docker_vars` | `type: docker_compose` or `docker_compose_app` |
 
 ---
 

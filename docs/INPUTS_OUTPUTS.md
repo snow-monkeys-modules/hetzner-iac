@@ -197,6 +197,8 @@ Workflow-level outputs exposed to callers:
 | `server_ip` | string | `type: server` or `resource` | Terraform / server action | Public IP of the provisioned Hetzner server |
 | `address` | string | `type: docker_compose` or `docker_compose_app` | docker-compose action | SSH host used for deployment (resolved `host`) |
 | `container_name` | string | `type: docker_compose` or `docker_compose_app` | `init.sh` stdout on remote | Container name printed by caller's `infra/init.sh` |
+| `docker_output` | string | `type: docker_compose` or `docker_compose_app` | `docker logs` of that container | One-line JSON `{"container_name":"...","logs":"..."}` |
+| `docker_vars` | string | `type: docker_compose` or `docker_compose_app` | Compose file under `infra/` | Service fields (`image`, `container_name`, `ports`, and the rest) as one-line JSON |
 
 Outputs not applicable to the current `type` are empty strings.
 
@@ -207,6 +209,8 @@ Outputs not applicable to the current `type` are empty strings.
 | `server_ip` | `snow_notify_server` → Snow `url` (`CLUSTER`); `snow_notify_resource` → Snow `url` (`RESOURCE`) |
 | `address` | `snow_notify_service` / `snow_notify_application` → Snow `url` (with `expected_url` fallback) |
 | `container_name` | `snow_notify_service` / `snow_notify_application` → Snow `image` field |
+| `docker_output` | `snow_notify_service` / `snow_notify_application` → Snow `dockerOutput` field |
+| `docker_vars` | `snow_notify_service` / `snow_notify_application` → Snow `dockerVars` field |
 
 ### Example: chain server then deploy
 
@@ -268,6 +272,8 @@ jobs:
 | `server_ip` | ✓ | ✓ | — | — |
 | `address` | — | — | ✓ | ✓ |
 | `container_name` | — | — | ✓ | ✓ |
+| `docker_output` | — | — | ✓ | ✓ |
+| `docker_vars` | — | — | ✓ | ✓ |
 
 ---
 

@@ -128,6 +128,9 @@ on:
       docker_output:
         description: 'Docker logs from the deployed container, as JSON'
         value: ${{ jobs.implement_hetzner_types.outputs.docker_output }}
+      docker_vars:
+        description: 'Compose service fields (image, container_name, ports, and the rest) as JSON'
+        value: ${{ jobs.implement_hetzner_types.outputs.docker_vars }}
       terraform_output:
         description: 'Terraform outputs as JSON'
         value: ${{ jobs.implement_hetzner_types.outputs.terraform_output }}
@@ -170,6 +173,7 @@ jobs:
       address: ${{ steps.docker_compose.outputs.address || steps.docker_compose_app.outputs.address }}
       container_name: ${{ steps.docker_compose.outputs.container_name || steps.docker_compose_app.outputs.container_name }}
       docker_output: ${{ steps.docker_compose.outputs.docker_output || steps.docker_compose_app.outputs.docker_output }}
+      docker_vars: ${{ steps.docker_compose.outputs.docker_vars || steps.docker_compose_app.outputs.docker_vars }}
 
     steps:
       # checkout code in runner
@@ -366,6 +370,7 @@ jobs:
       url: ${{ needs.implement_hetzner_types.outputs.address != '' && needs.implement_hetzner_types.outputs.address || inputs.expected_url  }}
       image: ${{ needs.implement_hetzner_types.outputs.container_name }}
       docker_output: ${{ needs.implement_hetzner_types.outputs.docker_output }}
+      docker_vars: ${{ needs.implement_hetzner_types.outputs.docker_vars }}
     secrets:
       snow_token: ${{ secrets.snow_token }}
       snow_token_pipeline: ${{ secrets.snow_token_pipeline }}
@@ -387,6 +392,7 @@ jobs:
       url: ${{ needs.implement_hetzner_types.outputs.address != '' && needs.implement_hetzner_types.outputs.address || inputs.expected_url}}
       image: ${{ needs.implement_hetzner_types.outputs.container_name }}
       docker_output: ${{ needs.implement_hetzner_types.outputs.docker_output }}
+      docker_vars: ${{ needs.implement_hetzner_types.outputs.docker_vars }}
     secrets:
       snow_token: ${{ secrets.snow_token }}
       snow_token_pipeline: ${{ secrets.snow_token_pipeline }}
