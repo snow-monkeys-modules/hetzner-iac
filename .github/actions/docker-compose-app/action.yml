@@ -160,14 +160,24 @@ runs:
         ENV_VALUES: ${{ inputs.env_values }}
       run: |
         CONTAINER_NAME=$(ssh root@$SSH_HOST "cd /tmp && bash init.sh")
-        read -r LOG_NAME <<<"$CONTAINER_NAME"
+        # init.sh must print the container name. Extra stdout (directory listings,
+        # debug) must not be written to GITHUB_OUTPUT: bare newlines are invalid
+        # output lines. The last non-empty line is the container name.
+        LOG_NAME=""
+        while IFS= read -r line || [ -n "$line" ]; do
+          line=${line%$'\r'}
+          [ -z "$line" ] && continue
+          LOG_NAME=$line
+        done <<<"$CONTAINER_NAME"
         DOCKER_LOGS=$(printf '%s' "$LOG_NAME" | ssh root@$SSH_HOST 'read -r name; docker logs "$name" 2>&1' || true)
         ADDRESS=${SSH_HOST:-$EXPECTED_URL}
-        echo "------ docker logs ($CONTAINER_NAME) ------"
+        echo "------ init.sh stdout ------"
+        printf '%s\n' "$CONTAINER_NAME"
+        echo "------ docker logs ($LOG_NAME) ------"
         printf '%s\n' "$DOCKER_LOGS"
-        echo "address=$ADDRESS" >> $GITHUB_OUTPUT
-        echo "container_name=$CONTAINER_NAME" >> $GITHUB_OUTPUT
-        echo "docker_output=$(jq -nc --arg container_name "$LOG_NAME" --arg logs "$DOCKER_LOGS" '{container_name: $container_name, logs: $logs}')" >> $GITHUB_OUTPUT
+        echo "address=$ADDRESS" >> "$GITHUB_OUTPUT"
+        echo "container_name=$LOG_NAME" >> "$GITHUB_OUTPUT"
+        echo "docker_output=$(jq -nc --arg container_name "$LOG_NAME" --arg logs "$DOCKER_LOGS" '{container_name: $container_name, logs: $logs}')" >> "$GITHUB_OUTPUT"
         DOCKER_VARS='{}'
         COMPOSE_FILE=""
         if [ -d "$INFRA" ]; then
@@ -261,4 +271,6 @@ runs:
         fi
         echo "------ docker vars ------"
         echo "$DOCKER_VARS"
-        echo "docker_vars=$(jq -c . <<<"${DOCKER_VARS:-{}}")" >> $GITHUB_OUTPUT
+        # ${VAR:-{}} is not safe here: bash treats the first } as the end of the
+        # expansion and leaves a second } on the JSON, which jq rejects.
+        echo "docker_vars=$(printf '%s\n' "$DOCKER_VARS" | jq -c .)" >> "$GITHUB_OUTPUT"
