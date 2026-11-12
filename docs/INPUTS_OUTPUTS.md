@@ -59,12 +59,9 @@ jobs:
 | `resource` | string | `''` | `server`, `resource`, other non-compose | Terraform module folder under `iac-terraform/v1/modules/dev/hetzner/`. Empty → same value as `type`. |
 | `infra` | string | `infra` | all | Caller-repo directory copied to the remote host |
 | `host` | string | `snow-server` | `docker_compose`, `docker_compose_app` | SSH target — IP, hostname, or Snow service name (resolved via API when not an IP) |
-| `type_values` | string | `''` | `server`, `resource`, other non-compose | `KEY=VALUE` lines written with `env_values` as `.env` and exported as `TF_VAR_*` |
+| `type_values` | string | `''` | `server`, `resource`, other non-compose | `KEY=VALUE` lines written with `env_values` as `.env` and exported as `TF_VAR_*`. This is how `name`, `server_type`, `image`, `location`, and other module variables reach Terraform. |
 | `state_values` | string | `''` | `server`, `resource`, other non-compose | `KEY=VALUE` lines written to `.env` and exported as `TF_VAR_*`. `region` is the S3 backend region when `s3_bucket_state` is set. |
 | `s3_bucket_state` | string | `''` | `server`, `resource`, other non-compose | S3 bucket for Terraform remote state. Empty → remove `backend.tf` and `terraform init`. |
-| `server_type` | string | `cx23` | `server`, `resource` | Hetzner server type slug |
-| `image` | string | `ubuntu-22.04` | `server`, `resource` | Hetzner OS image slug |
-| `location` | string | `hel1` | `server`, `resource` | Hetzner datacenter code |
 | `enable_generate_ssh_key` | boolean | `false` | `server`, `resource`, other non-compose | Forwarded to `server-resource` |
 | `destroy` | boolean | `false` | `server`, `resource`, other non-compose | When `true`, destroys the server instead of creating it |
 | `environment` | string | `''` | all | GitHub environment name (optional) |
@@ -108,9 +105,11 @@ Used as Snow notify `url` fallback when deployment `address` output is empty.
 
 Only affects `docker_compose_app`. Default `''` skips `snow_livenessprobe_application`. Any non-empty value queues a health check in Snow after notify.
 
-#### Hetzner inputs (`server_type`, `image`, `location`, `destroy`)
+#### Terraform fields (`name`, `server_type`, `image`, `location`)
 
-Ignored when `type` is `docker_compose` or `docker_compose_app`. See [README.md](../README.md#server-options) for valid server types, images, and locations.
+These are not workflow inputs. Pass them in `type_values` so they are exported as `TF_VAR_*`. Workflow `name` is only the Snow resource name and the first segment of `TF_STATE_KEY_PREFIX`. `hcloud_token` and `ssh_public_key` are still set directly as `TF_VAR_hcloud_token` and `TF_VAR_ssh_public_key`. See [README.md](../README.md#server-options) for valid server types, images, and locations.
+
+`destroy` is a workflow input. It is ignored when `type` is `docker_compose` or `docker_compose_app`.
 
 #### `s3_bucket_state` and `state_values`
 
@@ -168,7 +167,7 @@ PORT=3000
 
 | | Required |
 |---|---|
-| **Inputs** | `name` (recommended); defaults apply for Hetzner fields |
+| **Inputs** | `name` (recommended). Pass Terraform `name`, `server_type`, `image`, and `location` in `type_values` |
 | **Secrets** | `hcloud_token`, `ssh_public_key`, `ssh_private_key`, `snow_token`, `snow_github_token`; `aws_access_key_id` and `aws_secret_access_key` when `s3_bucket_state` is set |
 
 ### `type: docker_compose`
@@ -260,8 +259,7 @@ jobs:
 | `host` | — | — | ✓ | ✓ |
 | `expected_url` | — | — | optional | optional |
 | `health_url` | — | — | — | optional |
-| `server_type` / `image` / `location` | ✓ | ✓ | — | — |
-| `type_values` | optional | optional | — | — |
+| `type_values` | optional (`name`, `server_type`, `image`, `location`, other module vars) | optional | — | — |
 | `state_values` | optional | optional | — | — |
 | `s3_bucket_state` | optional | optional | — | — |
 | `destroy` | optional | optional | — | — |

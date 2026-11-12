@@ -80,11 +80,13 @@ jobs:
     with:
       type: server
       name: my-cluster
-      server_type: cx23
-      image: ubuntu-22.04
-      location: hel1
       snow_host_url: https://snow.internal
       s3_bucket_state: my-tf-state
+      type_values: |
+        name=my-cluster
+        server_type=cx23
+        image=ubuntu-22.04
+        location=hel1
       state_values: |
         region=us-east-1
     secrets:

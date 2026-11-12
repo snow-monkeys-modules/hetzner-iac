@@ -19,7 +19,7 @@ on:
         required: false
         type: string
         default: 'hcloud_server'
-      # type values, used to pass: server_type | image | location | destroy, etc...
+      # type values, used to pass Terraform vars: name | server_type | image | location, etc...
       type_values:
         required: false
         type: string
@@ -76,18 +76,6 @@ on:
         required: false
         type: string
         default: ''  # when set on docker_compose_app, queues a liveness probe after notify
-      server_type:
-        required: false
-        type: string
-        default: 'cx23'
-      image:
-        required: false
-        type: string
-        default: 'ubuntu-22.04'
-      location:
-        required: false
-        type: string
-        default: 'hel1'
       s3_bucket_state:
         required: false
         type: string
@@ -235,9 +223,6 @@ jobs:
           infra: ${{ inputs.infra }}
           name: ${{ inputs.name }}
           git_type: ${{ inputs.git_type }}
-          server_type: ${{ inputs.server_type }}
-          image: ${{ inputs.image }}
-          location: ${{ inputs.location }}
           s3_bucket_state: ${{ inputs.s3_bucket_state }}
           destroy: ${{ inputs.destroy }}
           enable_generate_ssh_key: ${{ inputs.enable_generate_ssh_key }}

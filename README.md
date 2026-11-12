@@ -38,7 +38,7 @@ jobs:
       env_values: ${{ secrets.ENV_VALUES }}
 ```
 
-For server provisioning, also pass `server_type`, `image`, `location`, and the `hcloud_token` secret. Optional on `docker_compose_app`: `health_url`, `expected_url`.
+For server provisioning, pass Terraform fields such as `name`, `server_type`, `image`, and `location` in `type_values`, and pass the `hcloud_token` secret. Optional on `docker_compose_app`: `health_url`, `expected_url`.
 
 See [docs/EXAMPLES.md](docs/EXAMPLES.md) for full examples of all three deployment types.
 
@@ -48,7 +48,7 @@ See [docs/EXAMPLES.md](docs/EXAMPLES.md) for full examples of all three deployme
 
 | Layer | Convention |
 |---|---|
-| Workflow inputs, outputs, secrets | snake_case (`server_type`, `server_ip`, `git_type`) |
+| Workflow inputs, outputs, secrets | snake_case (`type_values`, `server_ip`, `git_type`) |
 | Snow API query params and JSON bodies | camelCase (`snowName`, `actorId`, `gitType`) |
 
 Full reference → [docs/NAMING.md](docs/NAMING.md)
@@ -80,9 +80,7 @@ Full reference → [docs/INPUTS_OUTPUTS.md](docs/INPUTS_OUTPUTS.md)
 | `snow_host_url` | No | `https://api.snow-monkeys.com` | Base URL of the Snow API; bare IPs get `https://` prepended before host resolution |
 | `git_type` | No | `github` | Git provider type sent to Snow (e.g. `github`) |
 | `provider` | No | `hetzner` | Cloud provider |
-| `server_type` | No | `cx23` | Hetzner server type (only for `type: server` or `resource`) |
-| `image` | No | `ubuntu-22.04` | OS image (only for `type: server` or `resource`) |
-| `location` | No | `hel1` | Hetzner datacenter location (only for `type: server` or `resource`) |
+| `type_values` | No | `''` | `KEY=VALUE` lines exported as `TF_VAR_*` (`name`, `server_type`, `image`, `location`, and other module variables) |
 | `destroy` | No | `false` | Set to `true` to destroy the server instead of creating it |
 | `environment` | No | `''` | GitHub environment name |
 | `expected_url` | No | `''` | `hostname:port` reported to Snow; hostname replaced with resolved host, port kept |
@@ -145,6 +143,8 @@ Full reference → [docs/INPUTS_OUTPUTS.md](docs/INPUTS_OUTPUTS.md)
 ---
 
 ## Server options
+
+Pass these as `type_values` lines (`server_type=cx23`, `image=ubuntu-24.04`, `location=hel1`). They are not workflow inputs.
 
 > Full specs and pricing at [hetzner.com/cloud](https://www.hetzner.com/cloud/)
 

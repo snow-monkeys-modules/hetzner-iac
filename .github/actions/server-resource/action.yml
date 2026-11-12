@@ -16,25 +16,13 @@ inputs:
     required: false
     default: 'server'
   name:
-    description: 'Name of the server'
+    description: 'Snow resource name and Terraform state key prefix'
     required: false
     default: 'snow-server'
   git_type:
     description: 'Git provider type'
     required: false
     default: 'github'
-  server_type:
-    description: 'Type of the server'
-    required: false
-    default: 'cx23'
-  image:
-    description: 'Image for the server'
-    required: false
-    default: 'ubuntu-22.04'
-  location:
-    description: 'Location of the server'
-    required: false
-    default: 'hel1'
   s3_bucket_state:
     description: 'S3 bucket name'
     required: false
@@ -227,10 +215,6 @@ runs:
         TF_VAR_hcloud_token: ${{ inputs.hcloud_token }}
         AWS_ACCESS_KEY_ID: ${{ inputs.aws_access_key_id }}
         AWS_SECRET_ACCESS_KEY: ${{ inputs.aws_secret_access_key }}
-        TF_VAR_name: ${{ inputs.name }}
-        TF_VAR_server_type: ${{ inputs.server_type }}
-        TF_VAR_image: ${{ inputs.image }}
-        TF_VAR_location: ${{ inputs.location }}
         TF_VAR_ssh_public_key: ${{ inputs.ssh_public_key }}
         RESOURCE: ${{ inputs.resource }}
         TYPE: ${{ inputs.type }}
@@ -390,10 +374,6 @@ runs:
         TF_VAR_hcloud_token: ${{ inputs.hcloud_token }}
         AWS_ACCESS_KEY_ID: ${{ inputs.aws_access_key_id }}
         AWS_SECRET_ACCESS_KEY: ${{ inputs.aws_secret_access_key }}
-        TF_VAR_name: ${{ inputs.name }}
-        TF_VAR_server_type: ${{ inputs.server_type }}
-        TF_VAR_image: ${{ inputs.image }}
-        TF_VAR_location: ${{ inputs.location }}
         TF_VAR_ssh_public_key: ${{ inputs.ssh_public_key }}
         S3_BUCKET_STATE: ${{ inputs.s3_bucket_state }}
         TF_STATE_BUCKET: ${{ inputs.s3_bucket_state }}
@@ -454,10 +434,6 @@ runs:
         TF_VAR_hcloud_token: ${{ inputs.hcloud_token }}
         AWS_ACCESS_KEY_ID: ${{ inputs.aws_access_key_id }}
         AWS_SECRET_ACCESS_KEY: ${{ inputs.aws_secret_access_key }}
-        TF_VAR_name: ${{ inputs.name }}
-        TF_VAR_server_type: ${{ inputs.server_type }}
-        TF_VAR_image: ${{ inputs.image }}
-        TF_VAR_location: ${{ inputs.location }}
         TF_VAR_ssh_public_key: ${{ inputs.ssh_public_key }}
         S3_BUCKET_STATE: ${{ inputs.s3_bucket_state }}
         TF_STATE_BUCKET: ${{ inputs.s3_bucket_state }}

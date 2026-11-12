@@ -30,7 +30,7 @@ README.md                           # External usage docs
 
 | Layer | Convention | Examples |
 |---|---|---|
-| Workflow inputs, outputs, secrets | snake_case | `server_type`, `server_ip`, `git_type`, `snow_host_url` |
+| Workflow inputs, outputs, secrets | snake_case | `type_values`, `server_ip`, `git_type`, `snow_host_url` |
 | Snow API query params and JSON bodies | camelCase | `snowName`, `actorId`, `gitType`, `healthCheckUrl` |
 | `snow-iac` workflow inputs (external) | snake_case | `workflow_type`, `snow_host_url`, `actor_name` — same as this repo |
 | Terraform env vars | snake_case (external) | `TF_VAR_server_type`, `server_ipv4` |
@@ -102,14 +102,16 @@ jobs:
       env_values: ${{ secrets.ENV_VALUES }}
 ```
 
-For server provisioning also pass:
+For server provisioning, pass module fields in `type_values` and the Hetzner token as a secret. `hcloud_token` and `ssh_public_key` are the only values set directly as `TF_VAR_*`.
 
 ```yaml
     with:
       type: server
-      server_type: cx23              # cx22 cx32 cx42 cx52 | cpx11..cpx51 | ccx13..ccx63 | cax11..cax41
-      image: ubuntu-22.04            # ubuntu-22.04 ubuntu-24.04 | debian-11 debian-12 | rocky-8 rocky-9
-      location: hel1                 # fsn1 nbg1 hel1 | ash hil | sin
+      type_values: |
+        name=my-cluster
+        server_type=cx23             # cx22 cx32 cx42 cx52 | cpx11..cpx51 | ccx13..ccx63 | cax11..cax41
+        image=ubuntu-22.04           # ubuntu-22.04 ubuntu-24.04 | debian-11 debian-12 | rocky-8 rocky-9
+        location=hel1                # fsn1 nbg1 hel1 | ash hil | sin
     secrets:
       hcloud_token: ${{ secrets.HCLOUD_TOKEN }}
 ```

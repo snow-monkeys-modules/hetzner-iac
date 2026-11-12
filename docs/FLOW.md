@@ -182,7 +182,7 @@ flowchart TD
 
 | `inputs.type` | Action | Key inputs passed |
 |---|---|---|
-| `server` | `actions/server-resource` | Hetzner params, `hcloud_token`, `resource`, `type_values`, `state_values`, `s3_bucket_state`, SSH keys |
+| `server` | `actions/server-resource` | `type_values`, `hcloud_token`, `resource`, `state_values`, `s3_bucket_state`, SSH keys |
 | `resource` or other non-compose | `actions/server-resource` | Same as `server` |
 | `docker_compose` | `actions/docker-compose` | `host`, `expected_url`, SSH keys, secrets |
 | `docker_compose_app` | `actions/docker-compose-app` | Same as `docker_compose` + Docker cleanup |

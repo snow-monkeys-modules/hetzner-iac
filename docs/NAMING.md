@@ -8,7 +8,7 @@ This document defines the string formats used across **hetzner-iac** and related
 
 | Format | Pattern | Example |
 |---|---|---|
-| **snake_case** | lowercase words joined with `_` | `server_type`, `health_url` |
+| **snake_case** | lowercase words joined with `_` | `type_values`, `health_url` |
 | **kebab-case** | lowercase words joined with `-` | `docker-compose`, `ubuntu-22.04` |
 | **camelCase** | first word lowercase, rest capitalized | `snowName`, `actorId` |
 | **SCREAMING_SNAKE_CASE** | uppercase words joined with `_` | `SNOW_HOST_URL`, `GIT_TYPE` |
@@ -45,7 +45,6 @@ Workflow inputs, outputs, secrets, job IDs, step IDs, and deployment type string
 with:
   type: docker_compose_app
   snow_host_url: https://snow.internal
-  server_type: cx23
   health_url: https://my-app/health
 secrets:
   ssh_private_key: ${{ secrets.SSH_PRIVATE_KEY }}
