@@ -53,8 +53,8 @@ flowchart LR
 | Job | Runs when | Needs |
 |---|---|---|
 | `implement_hetzner_types` | Always | — |
-| `snow_notify_server` | `type == server` | `implement_hetzner_types` |
-| `snow_notify_resource` | `type == resource`, or any type that is not `server` / `docker_compose` / `docker_compose_app` | `implement_hetzner_types` |
+| `snow_notify_server` | `type == hcloud_server` | `implement_hetzner_types` |
+| `snow_notify_resource` | `type == resource`, or any type that is not `hcloud_server` / `docker_compose` / `docker_compose_app` | `implement_hetzner_types` |
 | `snow_notify_service` | `type == docker_compose` | `implement_hetzner_types` |
 | `snow_notify_application` | `type == docker_compose_app` | `implement_hetzner_types` |
 | `snow_livenessprobe_application` | `docker_compose_app` and `health_url != ''` | `snow_notify_application` |
@@ -77,7 +77,7 @@ checkout
   ├─► assign_host_to_expected_url    [conditional]
   │
   └─► deployment action              [one of three paths]
-        ├─ server_ip          (type: server | resource | other non-compose)
+        ├─ server_ip          (type: hcloud_server | resource | other non-compose)
         ├─ docker_compose     (type: docker_compose)
         └─ docker_compose_app  (type: docker_compose_app)
 ```
@@ -175,22 +175,22 @@ flowchart TD
 ```mermaid
 flowchart TD
     gate{inputs.type?}
-    gate -->|server, resource or other| server[actions/server-resource\n→ server_ip]
+    gate -->|hcloud_server, resource or other| server[actions/server-resource\n→ server_ip]
     gate -->|docker_compose| dc[actions/docker-compose\n→ address, container_name, docker_output, docker_vars]
     gate -->|docker_compose_app| dca[actions/docker-compose-app\n→ address, container_name, docker_output, docker_vars]
 ```
 
 | `inputs.type` | Action | Key inputs passed |
 |---|---|---|
-| `server` | `actions/server-resource` | `type_values`, `hcloud_token`, `resource`, `state_values`, `s3_bucket_state`, SSH keys |
-| `resource` or other non-compose | `actions/server-resource` | Same as `server` |
+| `hcloud_server` | `actions/server-resource` | `type_values`, `hcloud_token`, `resource`, `state_values`, `s3_bucket_state`, SSH keys |
+| `resource` or other non-compose | `actions/server-resource` | Same Terraform path |
 | `docker_compose` | `actions/docker-compose` | `host`, `expected_url`, SSH keys, secrets |
 | `docker_compose_app` | `actions/docker-compose-app` | Same as `docker_compose` + Docker cleanup |
 
 **Condition for `server-resource`:**
 
 ```yaml
-inputs.type == 'server' || inputs.type == 'resource' || (inputs.type != 'docker_compose' && inputs.type != 'docker_compose_app')
+inputs.type == 'hcloud_server' || inputs.type == 'resource' || (inputs.type != 'docker_compose' && inputs.type != 'docker_compose_app')
 ```
 
 **Host and URL passed to docker compose actions:**
@@ -208,7 +208,7 @@ Forwarded to workflow-level outputs and consumed by notify jobs:
 
 | Job output | Source step | Populated when |
 |---|---|---|
-| `server_ip` | `steps.server_ip` | `type: server`, `resource`, or other non-compose |
+| `server_ip` | `steps.server_ip` | `type: hcloud_server`, `resource`, or other non-compose |
 | `address` | `steps.docker_compose` **\|\|** `steps.docker_compose_app` | `type: docker_compose` or `docker_compose_app` |
 | `container_name` | `steps.docker_compose` **\|\|** `steps.docker_compose_app` | `type: docker_compose` or `docker_compose_app` |
 | `docker_output` | `steps.docker_compose` **\|\|** `steps.docker_compose_app` | `type: docker_compose` or `docker_compose_app` |
@@ -234,7 +234,7 @@ snow-monkeys-modules/snow-iac/.github/workflows/main.yml@main
 
 ```mermaid
 flowchart TD
-    subgraph server_path [type: server]
+    subgraph server_path [type: hcloud_server]
         S1[implement_hetzner_types] --> S2[snow_notify_server]
         S2 --> S3[workflow_type: notify\ntype: CLUSTER\nurl: server_ip]
     end
@@ -271,7 +271,7 @@ url: ${{ needs.implement_hetzner_types.outputs.address != '' && needs.implement_
 
 ## End-to-end paths
 
-### Path A — `type: server`, `resource`, or other non-compose
+### Path A — `type: hcloud_server`, `resource`, or other non-compose
 
 ```
 checkout

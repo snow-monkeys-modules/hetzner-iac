@@ -61,8 +61,9 @@ Full reference → [docs/NAMING.md](docs/NAMING.md)
 
 | `type` | What it does |
 |---|---|
-| `server` | Provisions a new Hetzner Cloud server via Terraform |
-| `resource` | Same as `server` (provisions via Terraform; reports `CLUSTER` to Snow) |
+| `hcloud_server` | Provisions a Hetzner Cloud VM via Terraform; reports `CLUSTER` to Snow |
+| `resource` | Same Terraform path; reports `RESOURCE` to Snow |
+| other non-compose | Same as `resource` (empty `resource` → copies `type`) |
 | `docker_compose` | Deploys a Docker Compose service to an existing host |
 | `docker_compose_app` | Deploys a Docker Compose application to an existing host (includes Docker cleanup and log rotation) |
 
@@ -74,17 +75,21 @@ Full reference → [docs/INPUTS_OUTPUTS.md](docs/INPUTS_OUTPUTS.md)
 
 | Input | Required | Default | Description |
 |---|---|---|---|
-| `type` | No | `server` | Deployment type: `server`, `resource`, `docker_compose`, or `docker_compose_app` |
+| `type` | No | `hcloud_server` | Deployment type: `hcloud_server`, `resource`, `docker_compose`, or `docker_compose_app` |
 | `name` | No | `snow-server` | Resource name used for identification in Snow |
 | `host` | No | `snow-server` | Target host — IP, hostname, or Snow service name (`docker_compose` / `docker_compose_app` only) |
 | `snow_host_url` | No | `https://api.snow-monkeys.com` | Base URL of the Snow API; bare IPs get `https://` prepended before host resolution |
 | `git_type` | No | `github` | Git provider type sent to Snow (e.g. `github`) |
 | `provider` | No | `hetzner` | Cloud provider |
+| `resource` | No | `''` | Terraform module folder under `iac-terraform/v1/modules/dev/hetzner/`. Empty → same value as `type`. |
 | `type_values` | No | `''` | `KEY=VALUE` lines exported as `TF_VAR_*` (`name`, `server_type`, `image`, `location`, and other module variables) |
+| `infra` | No | `infra` | Caller-repo directory copied to the remote host |
 | `destroy` | No | `false` | Set to `true` to destroy the server instead of creating it |
 | `environment` | No | `''` | GitHub environment name |
 | `expected_url` | No | `''` | `hostname:port` reported to Snow; hostname replaced with resolved host, port kept |
 | `health_url` | No | `''` | Health check URL; when non-empty on `docker_compose_app`, queues a liveness probe in Snow after notify |
+
+This workflow does not have `server_type` / `image` / `location` inputs. Pass Hetzner-specific Terraform variables through `type_values`.
 
 ### `host` resolution
 
@@ -113,7 +118,7 @@ Full reference → [docs/INPUTS_OUTPUTS.md](docs/INPUTS_OUTPUTS.md)
 |---|---|
 | `ssh_public_key` | SSH public key added to the remote server |
 | `ssh_private_key` | SSH private key used to connect (ed25519) |
-| `hcloud_token` | Hetzner Cloud API token (only for `type: server` or `resource`) |
+| `hcloud_token` | Hetzner Cloud API token (terraform types) |
 | `snow_token` | Snow API Bearer token (host resolution + notify/health via `snow-iac`) |
 | `snow_github_token` | GitHub token for cloning private repos on the remote host |
 | `env_values` | `.env` contents written on the remote before `init.sh` runs |
@@ -134,7 +139,8 @@ Full reference → [docs/INPUTS_OUTPUTS.md](docs/INPUTS_OUTPUTS.md)
 
 | Output | Description |
 |---|---|
-| `server_ip` | Public IP of the provisioned server (`type: server` or `resource` only) |
+| `server_ip` | Public IP of the provisioned server (`type: hcloud_server`, `resource`, or other non-compose) |
+| `terraform_vars` | Non-secret Terraform variables as JSON (`type: hcloud_server`, `resource`, or other non-compose) |
 | `address` | Resolved host address from `docker_compose` or `docker_compose_app` deployment |
 | `container_name` | Container name returned by `init.sh` on the remote host |
 | `docker_output` | Docker logs from the deployed container, as JSON (`type: docker_compose` or `docker_compose_app`) |

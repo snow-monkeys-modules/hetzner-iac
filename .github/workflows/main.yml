@@ -14,7 +14,7 @@ on:
         required: false
         type: string
         default: 'hetzner'
-      # Deployment type: server | resource | docker_compose | docker_compose_app
+      # Deployment type: hcloud_server | resource | docker_compose | docker_compose_app
       type:
         required: false
         type: string
@@ -85,7 +85,7 @@ on:
         type: boolean
         default: false
     secrets:
-      hcloud_token:        # required for type: server | resource
+      hcloud_token:        # required for type: hcloud_server | resource
         required: false
       aws_access_key_id:   # required when s3_bucket_state is set
         required: false

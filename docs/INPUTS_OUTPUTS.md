@@ -51,19 +51,19 @@ jobs:
 
 | Input | Type | Default | Applies to | Description |
 |---|---|---|---|---|
-| `type` | string | `server` | all | Deployment type: `server`, `resource`, `docker_compose`, `docker_compose_app` (other values run Terraform + RESOURCE notify) |
+| `type` | string | `hcloud_server` | all | Deployment type: `hcloud_server`, `resource`, `docker_compose`, `docker_compose_app` (other values run Terraform + RESOURCE notify) |
 | `name` | string | `snow-server` | all | Snow resource name; also the first segment of `TF_STATE_KEY_PREFIX` |
 | `snow_host_url` | string | `https://api.snow-monkeys.com` | all | Snow API base URL; bare IPs get `https://` prepended during host resolution |
 | `git_type` | string | `github` | all | Git provider sent to Snow; also used in `TF_STATE_KEY_PREFIX` |
 | `provider` | string | `hetzner` | all | Cloud provider label sent to Snow |
-| `resource` | string | `''` | `server`, `resource`, other non-compose | Terraform module folder under `iac-terraform/v1/modules/dev/hetzner/`. Empty → same value as `type`. |
+| `resource` | string | `''` | terraform types | Terraform module folder under `iac-terraform/v1/modules/dev/hetzner/`. Empty → same value as `type`. |
 | `infra` | string | `infra` | all | Caller-repo directory copied to the remote host |
 | `host` | string | `snow-server` | `docker_compose`, `docker_compose_app` | SSH target — IP, hostname, or Snow service name (resolved via API when not an IP) |
-| `type_values` | string | `''` | `server`, `resource`, other non-compose | `KEY=VALUE` lines written with `env_values` as `.env` and exported as `TF_VAR_*`. This is how `name`, `server_type`, `image`, `location`, and other module variables reach Terraform. |
-| `state_values` | string | `''` | `server`, `resource`, other non-compose | `KEY=VALUE` lines written to `.env` and exported as `TF_VAR_*`. `region` is the S3 backend region when `s3_bucket_state` is set. |
-| `s3_bucket_state` | string | `''` | `server`, `resource`, other non-compose | S3 bucket for Terraform remote state. Empty → remove `backend.tf` and `terraform init`. |
-| `enable_generate_ssh_key` | boolean | `false` | `server`, `resource`, other non-compose | Forwarded to `server-resource` |
-| `destroy` | boolean | `false` | `server`, `resource`, other non-compose | When `true`, destroys the server instead of creating it |
+| `type_values` | string | `''` | terraform types | `KEY=VALUE` lines written with `env_values` as `.env` and exported as `TF_VAR_*`. This is how `name`, `server_type`, `image`, `location`, and other module variables reach Terraform. |
+| `state_values` | string | `''` | terraform types | `KEY=VALUE` lines written to `.env` and exported as `TF_VAR_*`. `region` is the S3 backend region when `s3_bucket_state` is set. |
+| `s3_bucket_state` | string | `''` | terraform types | S3 bucket for Terraform remote state. Empty → remove `backend.tf` and `terraform init`. |
+| `enable_generate_ssh_key` | boolean | `false` | terraform types | Forwarded to `server-resource` |
+| `destroy` | boolean | `false` | terraform types | When `true`, destroys the server instead of creating it |
 | `environment` | string | `''` | all | GitHub environment name (optional) |
 | `expected_url` | string | `''` | `docker_compose`, `docker_compose_app` | `hostname:port` reported to Snow; hostname replaced with resolved host, port kept |
 | `health_url` | string | `''` | `docker_compose_app` | When non-empty, queues a liveness probe in Snow after APPLICATION notify |
@@ -145,7 +145,7 @@ Pass all secrets under the job `secrets:` block when calling this workflow.
 | `snow_token` | all types | Snow API Bearer token — host resolution, notify, and health |
 | `snow_github_token` | all types | GitHub token for cloning private repos on the remote host |
 | `env_values` | optional | `.env` contents written on the remote before `init.sh` runs |
-| `hcloud_token` | `server`, `resource` | Hetzner Cloud API token for Terraform |
+| `hcloud_token` | terraform types | Hetzner Cloud API token for Terraform |
 | `aws_access_key_id` | when `s3_bucket_state` is set | AWS access key for the S3 backend (`AWS_ACCESS_KEY_ID`) |
 | `aws_secret_access_key` | when `s3_bucket_state` is set | AWS secret key for the S3 backend (`AWS_SECRET_ACCESS_KEY`) |
 
@@ -163,7 +163,7 @@ PORT=3000
 
 ## Required inputs and secrets by type
 
-### `type: server` or `resource`
+### `type: hcloud_server` or `resource`
 
 | | Required |
 |---|---|
@@ -193,7 +193,9 @@ Workflow-level outputs exposed to callers:
 
 | Output | Type | Set when | Source | Description |
 |---|---|---|---|---|
-| `server_ip` | string | `type: server` or `resource` | Terraform / server action | Public IP of the provisioned Hetzner server |
+| `server_ip` | string | `type: hcloud_server`, `resource`, or other non-compose | Terraform / server-resource action | Public IP of the provisioned Hetzner server |
+| `terraform_output` | string | same as `server_ip` | `terraform output -json` | Terraform outputs as one-line JSON |
+| `terraform_vars` | string | same as `server_ip` | `TF_VAR_*` on the apply step | Non-secret Terraform variables as one-line JSON |
 | `address` | string | `type: docker_compose` or `docker_compose_app` | docker-compose action | SSH host used for deployment (resolved `host`) |
 | `container_name` | string | `type: docker_compose` or `docker_compose_app` | `init.sh` stdout on remote | Container name printed by caller's `infra/init.sh` |
 | `docker_output` | string | `type: docker_compose` or `docker_compose_app` | `docker logs` of that container | One-line JSON `{"container_name":"...","logs":"..."}` |
@@ -206,6 +208,7 @@ Outputs not applicable to the current `type` are empty strings.
 | Output | Consumed by |
 |---|---|
 | `server_ip` | `snow_notify_server` → Snow `url` (`CLUSTER`); `snow_notify_resource` → Snow `url` (`RESOURCE`) |
+| `terraform_vars` | `snow_notify_server` / `snow_notify_resource` → Snow `terraform_vars` field |
 | `address` | `snow_notify_service` / `snow_notify_application` → Snow `url` (with `expected_url` fallback) |
 | `container_name` | `snow_notify_service` / `snow_notify_application` → Snow `image` field |
 | `docker_output` | `snow_notify_service` / `snow_notify_application` → Snow `dockerOutput` field |
@@ -218,7 +221,7 @@ jobs:
   provision:
     uses: snow-monkeys-modules/hetzner-iac/.github/workflows/main.yml@main
     with:
-      type: server
+      type: hcloud_server
       name: my-cluster
     secrets:
       hcloud_token: ${{ secrets.HCLOUD_TOKEN }}
@@ -246,7 +249,7 @@ jobs:
 
 ## Quick reference matrix
 
-| Input / secret | `server` | `resource` | `docker_compose` | `docker_compose_app` |
+| Input / secret | `hcloud_server` | `resource` | `docker_compose` | `docker_compose_app` |
 |---|---|---|---|---|
 | `hcloud_token` | ✓ | ✓ | — | — |
 | `aws_access_key_id` | when `s3_bucket_state` is set | when `s3_bucket_state` is set | — | — |
@@ -265,9 +268,11 @@ jobs:
 | `destroy` | optional | optional | — | — |
 | `test_flag` | optional | optional | optional | optional |
 
-| Output | `server` | `resource` | `docker_compose` | `docker_compose_app` |
+| Output | `hcloud_server` | `resource` | `docker_compose` | `docker_compose_app` |
 |---|---|---|---|---|
 | `server_ip` | ✓ | ✓ | — | — |
+| `terraform_output` | ✓ | ✓ | — | — |
+| `terraform_vars` | ✓ | ✓ | — | — |
 | `address` | — | — | ✓ | ✓ |
 | `container_name` | — | — | ✓ | ✓ |
 | `docker_output` | — | — | ✓ | ✓ |

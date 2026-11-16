@@ -1,7 +1,7 @@
 # Examples
 
 ## Provisions all Hetzners implementation: 
-1. Create a server.
+1. Create a CLUSTER (`type: hcloud_server`).
 2. Deploy a service (database, message broker, etc...).
 3. Deploy an application. 
 
@@ -12,7 +12,7 @@
 Before using this module you need:
 
 - A [Hetzner Cloud](https://www.hetzner.com/cloud) account and project
-- A **Hetzner API token** with read/write permissions — required for `type: server` only (create under *Security → API Tokens* in the Hetzner Cloud Console)
+- A **Hetzner API token** with read/write permissions — required for terraform types (create under *Security → API Tokens* in the Hetzner Cloud Console)
 - An **SSH key pair** — the public key added to your Hetzner project (*Security → SSH Keys*), both stored as GitHub Actions secrets
 - A **Snow token** and **Snow GitHub token** for registering the deployment with Snow Monkeys
 
@@ -20,7 +20,7 @@ Add the following secrets to your GitHub repository (*Settings → Secrets and v
 
 | Secret | Required for | Description |
 |---|---|---|
-| `HCLOUD_TOKEN` | `server` | Hetzner Cloud API token |
+| `HCLOUD_TOKEN` | terraform types | Hetzner Cloud API token |
 | `SSH_PUBLIC_KEY` | all types | Public SSH key added to your Hetzner project |
 | `SSH_PRIVATE_KEY` | all types | Private SSH key matching the key added to your Hetzner project |
 | `SNOW_GITHUB_TOKEN` | all types | GitHub token used by Snow Monkeys to access the deployment repository |
@@ -78,7 +78,7 @@ jobs:
   deploy:
     uses: snow-monkeys-modules/hetzner-iac/.github/workflows/main.yml@main
     with:
-      type: server
+      type: hcloud_server
       name: my-cluster
       snow_host_url: https://snow.internal
       s3_bucket_state: my-tf-state
@@ -107,7 +107,7 @@ jobs:
   deploy:
     uses: snow-monkeys-modules/hetzner-iac/.github/workflows/main.yml@main
     with:
-      type: server
+      type: hcloud_server
       name: my-cluster
     secrets: ...
 
@@ -125,7 +125,7 @@ jobs:
   destroy:
     uses: snow-monkeys-modules/hetzner-iac/.github/workflows/main.yml@main
     with:
-      type: server
+      type: hcloud_server
       name: my-cluster
       destroy: true
     secrets:

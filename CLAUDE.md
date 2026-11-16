@@ -13,7 +13,7 @@ External usage reference → [README.md](README.md)
   workflows/
     main.yml                        # Reusable workflow — entry point for all callers
   actions/
-    server/action.yml               # Composite: provisions a Hetzner server via Terraform
+    server-resource/action.yml      # Composite: provisions a Hetzner server/resource via Terraform
     docker-compose/action.yml       # Composite: deploys a Docker Compose service
     docker-compose-app/action.yml   # Composite: deploys a Docker Compose application
 docs/
@@ -45,12 +45,13 @@ Do not rename Terraform or SSH path conventions.
 
 | `type` | Action used | What it does |
 |---|---|---|
-| `server` | `actions/server` | Provisions a Hetzner VM via Terraform |
-| `resource` | `actions/server` | Same as `server`; reports `CLUSTER` to Snow |
+| `hcloud_server` | `actions/server-resource` | Provisions a Hetzner VM via Terraform; reports `CLUSTER` to Snow |
+| `resource` | `actions/server-resource` | Same Terraform path; reports `RESOURCE` to Snow |
+| other non-compose | `actions/server-resource` | Same as `resource` (empty `resource` → copies `type`) |
 | `docker_compose` | `actions/docker-compose` | Deploys a Docker Compose service to an existing host |
 | `docker_compose_app` | `actions/docker-compose-app` | Same as above + Docker cleanup and log rotation |
 
-After deploy, `main.yml` calls `snow-monkeys-modules/snow-iac` to notify Snow (`CLUSTER` / `SERVICE` / `APPLICATION`). When `health_url` is non-empty on `docker_compose_app`, `snow_livenessprobe_application` queues a liveness probe after notify.
+After deploy, `main.yml` calls `snow-monkeys-modules/snow-iac` to notify Snow (`CLUSTER` / `RESOURCE` / `SERVICE` / `APPLICATION`). When `health_url` is non-empty on `docker_compose_app`, `snow_livenessprobe_application` queues a liveness probe after notify.
 
 ---
 
@@ -63,7 +64,10 @@ After deploy, `main.yml` calls `snow-monkeys-modules/snow-iac` to notify Snow (`
 - **Bare IP `snow_host_url` values** get `https://` prepended in `get_resource_name` before the API call.
 - **`http://` / `https://` prefixes on `host`** are stripped in composite actions (`remove_http_https` step) before SSH.
 - **`expected_url` resolution lives in `assign_host_to_expected_url`** — IP host part → unchanged, name host part → replace with resolved host, keep port.
+- **Empty `resource` is filled in `assign_resource`** — copies `inputs.type` so they match. Workflow inputs cannot be mutated; use the step output.
 - Each deployment type runs in a single job (`implement_hetzner_types`). Only one action step runs per call — the `||` on job outputs is intentional.
+- **Terraform lives in `iac-terraform/v1/modules/dev/hetzner/$RESOURCE`**. Destroy and apply must use `$RESOURCE`, not a hardcoded `server` path.
+- **Hetzner module vars go through `type_values`**, not dedicated `server_type` / `image` / `location` workflow inputs.
 - **When calling `snow-iac`**, use snake_case inputs matching that repo (`workflow_type`, `snow_host_url`, `actor_name`, etc.) and forward `snow_token` via job `secrets:` (not `with:`).
 
 ---
@@ -74,7 +78,8 @@ Callers receive these outputs from `main.yml`:
 
 | Output | Set when |
 |---|---|
-| `server_ip` | `type: server` or `resource` |
+| `server_ip` | `type: hcloud_server`, `resource`, or other non-compose |
+| `terraform_vars` | `type: hcloud_server`, `resource`, or other non-compose |
 | `address` | `type: docker_compose` or `docker_compose_app` |
 | `container_name` | `type: docker_compose` or `docker_compose_app` |
 | `docker_output` | `type: docker_compose` or `docker_compose_app` |
@@ -89,7 +94,7 @@ jobs:
   deploy:
     uses: snow-monkeys-modules/hetzner-iac/.github/workflows/main.yml@main
     with:
-      type: docker_compose_app       # server | resource | docker_compose | docker_compose_app
+      type: docker_compose_app       # hcloud_server | resource | docker_compose | docker_compose_app
       name: my-service               # Snow resource name
       host: my-server                # IP, hostname, or Snow service name
       snow_host_url: https://snow.internal
@@ -106,7 +111,7 @@ For server provisioning, pass module fields in `type_values` and the Hetzner tok
 
 ```yaml
     with:
-      type: server
+      type: hcloud_server
       type_values: |
         name=my-cluster
         server_type=cx23             # cx22 cx32 cx42 cx52 | cpx11..cpx51 | ccx13..ccx63 | cax11..cax41
