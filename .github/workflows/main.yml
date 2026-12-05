@@ -14,7 +14,7 @@ on:
         required: false
         type: string
         default: 'hetzner'
-      # Deployment type: hcloud_server | resource | docker_compose | docker_compose_app
+      # Deployment type: terraform resource ( ej. hcloud_server ) | docker_compose | docker_compose_app
       type:
         required: false
         type: string

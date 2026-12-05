@@ -201,6 +201,7 @@ The contents of `infra/` are copied to `/tmp/` on the remote host before `init.s
 
 - [docs/INPUTS_OUTPUTS.md](docs/INPUTS_OUTPUTS.md) — inputs, secrets, and outputs reference
 - [docs/FLOW.md](docs/FLOW.md) — step-by-step logic flow for `main.yml`
+- [docs/REUSABLE_WORKFLOW_USAGE.md](docs/REUSABLE_WORKFLOW_USAGE.md) — caller usage for server/resource names, `docker_compose`, and `docker_compose_app`
 - [docs/EXAMPLES.md](docs/EXAMPLES.md) — full workflow examples for all deployment types
 - [docs/INTERNAL.md](docs/INTERNAL.md) — implementation details and flow diagrams for maintainers
 - [docs/NAMING.md](docs/NAMING.md) — string format conventions
