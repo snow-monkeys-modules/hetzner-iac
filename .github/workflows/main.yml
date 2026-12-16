@@ -10,6 +10,9 @@ on:
         required: false
         type: string
         default: 'https://api.snow-monkeys.com'
+      # local-mac and local-ubuntu select the matching self-hosted runner.
+      # Any other provider stays on the GitHub-hosted Ubuntu runner.
+      # Snow notify still uses this module's cloud name when provider is local-mac or local-ubuntu.
       provider:
         required: false
         type: string
@@ -141,6 +144,7 @@ jobs:
     with:
       workflow_type: get_resources
       snow_host_url: ${{ inputs.snow_host_url }}
+      provider: ${{ inputs.provider }}
       resource_name: ${{ inputs.host }}
       actor_id: ${{ github.actor_id }}
       git_type: ${{ inputs.git_type }}
@@ -150,7 +154,7 @@ jobs:
 
   # Single job for all deployment types. Exactly one action step runs per call based on inputs.type.
   implement_hetzner_types:
-    runs-on: ubuntu-22.04
+    runs-on: ${{ fromJSON((inputs.provider == 'local-mac' || inputs.provider == 'local-ubuntu') && format('["self-hosted","{0}"]', inputs.provider) || '["ubuntu-22.04"]') }}
     needs: get_resource_name
     if: ${{ always() && !cancelled() && needs.get_resource_name.result != 'failure' }}
     outputs:
@@ -306,7 +310,7 @@ jobs:
       actor_id: ${{ github.actor_id }}
       actor_name: ${{ github.actor }}
       git_type: ${{ inputs.git_type }}
-      provider: ${{ inputs.provider }}
+      provider: ${{ (inputs.provider == 'local-mac' || inputs.provider == 'local-ubuntu') && 'hetzner' || inputs.provider }}
       name: ${{ inputs.name }}
       type: CLUSTER
       url: ${{ needs.implement_hetzner_types.outputs.server_ip }}
@@ -327,7 +331,7 @@ jobs:
       actor_id: ${{ github.actor_id }}
       actor_name: ${{ github.actor }}
       git_type: ${{ inputs.git_type }}
-      provider: ${{ inputs.provider }}
+      provider: ${{ (inputs.provider == 'local-mac' || inputs.provider == 'local-ubuntu') && 'hetzner' || inputs.provider }}
       name: ${{ inputs.name }}
       type: RESOURCE
       url: ${{ needs.implement_hetzner_types.outputs.server_ip }}
@@ -349,7 +353,7 @@ jobs:
       actor_id: ${{ github.actor_id }}
       actor_name: ${{ github.actor }}
       git_type: ${{ inputs.git_type }}
-      provider: ${{ inputs.provider }}
+      provider: ${{ (inputs.provider == 'local-mac' || inputs.provider == 'local-ubuntu') && 'hetzner' || inputs.provider }}
       name: ${{ inputs.name }}
       type: SERVICE
       url: ${{ needs.implement_hetzner_types.outputs.address != '' && needs.implement_hetzner_types.outputs.address || inputs.expected_url  }}
@@ -369,6 +373,7 @@ jobs:
     with:
       workflow_type: notify
       snow_host_url: ${{ inputs.snow_host_url }}
+      provider: ${{ (inputs.provider == 'local-mac' || inputs.provider == 'local-ubuntu') && 'hetzner' || inputs.provider }}
       name: ${{ inputs.name }}
       actor_id: ${{ github.actor_id }}
       actor_name: ${{ github.actor }}
@@ -390,6 +395,7 @@ jobs:
     with:
       workflow_type: health
       snow_host_url: ${{ inputs.snow_host_url }}
+      provider: ${{ (inputs.provider == 'local-mac' || inputs.provider == 'local-ubuntu') && 'hetzner' || inputs.provider }}
       actor_id: ${{ github.actor_id }}
       actor_name: ${{ github.actor }}
       git_type: ${{ inputs.git_type }}
